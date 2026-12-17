@@ -114,6 +114,7 @@ function apiError(status, j) {
 }
 function friendly(e) {
   if (!e) return 'حصل خطأ مش معروف.';
+  const m0 = String((e && e.message) || '');
   if (e.auth) return 'المفتاح مش مظبوط أو مش مفعّل. افتح الإعدادات وجرّبه تاني.';
   if (e.quota) {
     const m = /retry in ([0-9hms.\s]+)/i.exec(e.message || '');
