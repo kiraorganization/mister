@@ -118,6 +118,23 @@
     }
   };
 
+
+  /* سبورة الدرس النموذجي بخط اليد: كل شكل متصل بشيء، ومفيش خط سايب */
+  const DEMO_BOARD = [
+    { say: 'السوق مكان بيقابل فيه اللي بيشتري واللي بيبيع.', ops: [
+      { k: 'title', text: 'السوق', x: 0.5, y: 0.10 } ] },
+    { say: 'على الشمال المشتري، وعلى اليمين البايع.', ops: [
+      { k: 'circle', x: 0.28, y: 0.30, r: 0.10, text: 'مشترين' },
+      { k: 'circle', x: 0.72, y: 0.30, r: 0.10, text: 'بايع' } ] },
+    { say: 'والاتنين بيمسكوا في بعض عن طريق السعر.', ops: [
+      { k: 'arrow', x1: 0.40, y1: 0.30, x2: 0.60, y2: 0.30 } ] },
+    { say: 'لو السعر طلع فوق سعر التوازن، البضاعة تزيد والطلب يقل.', ops: [
+      { k: 'write', text: 'سعر التوازن', x: 0.50, y: 0.46 },
+      { k: 'arrow', x1: 0.50, y1: 0.49, x2: 0.50, y2: 0.60 } ] },
+    { say: 'الحالة دي اسمها فايض: بضاعة كتير من غير مشترين.', ops: [
+      { k: 'box', x: 0.41, y: 0.62, w: 0.18, h: 0.11, text: 'فايض' } ] }
+  ];
+
   /* الدرس النموذجي أقسامه من غير رقم صفحة: نرقّمها بالترتيب بدل ما اللاعب يرفض يفتح */
   const origOpen = window.openPlayer;
   if (origOpen) {
@@ -125,8 +142,8 @@
       const d = S.book && S.book.lessons[idx] && S.book.lessons[idx].data;
       if (d && Array.isArray(d.sections)) {
         d.sections.forEach((s, i) => { if (!s.page) s.page = i + 1; });
-        if (d.board && d.board.length && d.sections.length && !(d.sections[0].board || []).length) {
-          d.sections[0].board = d.board;
+        if (d.sections.length && !(d.sections[0].board || []).length) {
+          d.sections[0].board = (String(S.book && S.book.id) === 'demo') ? DEMO_BOARD : (d.board || []);
         }
       }
       return origOpen(idx);
