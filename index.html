@@ -3085,7 +3085,11 @@ async function readerOpen(book, startPage) {
 function applyZoom() {
   $$('#rd-pages .rd-pg').forEach(el => {
     const img = el.querySelector('img');
-    if (img) img.style.width = Math.round(RD.zoom * 100) + '%';
+    if (!img) return;
+    const base = el.clientWidth || 800;
+    img.style.width = Math.round(base * RD.zoom) + 'px';
+    img.style.maxWidth = 'none';
+    el.style.overflowX = 'auto';
   });
 }
 
@@ -3142,7 +3146,7 @@ function jumpTo(n) {
 function currentPage() {
   const sc = $('#rd-scroll');
   if (!sc) return 1;
-  const mid = sc.getBoundingClientRect().top + 80;
+  const mid = window.innerHeight * 0.35;
   let best = 1;
   $$('#rd-pages .rd-pg').forEach(el => {
     const r = el.getBoundingClientRect();
