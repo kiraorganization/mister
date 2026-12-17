@@ -259,21 +259,41 @@
       }
       o.x1 = x1; o.y1 = y1; o.x2 = x2; o.y2 = y2;
     }
+    /* 2b. a stroke that touches no shape is noise: drop it */
+    for (const st of out) {
+      const shapes = st.ops.filter(o => o.text && (o.k === 'box' || o.k === 'circle'));
+      st.ops = st.ops.filter(o => {
+        if (o.k !== 'arrow' && o.k !== 'line' && o.k !== 'underline') return true;
+        if (!shapes.length) return true;
+        const near = (x, y) => shapes.some(sh => { const b = rectOf(sh); if (!b) return false;
+          return x > b.x - 0.07 && x < b.x + b.w + 0.07 && y > b.y - 0.07 && y < b.y + b.h + 0.07; });
+        const x1 = o.x1 !== undefined ? o.x1 : o.x, y1 = o.y1 !== undefined ? o.y1 : o.y;
+        const x2 = o.x2 !== undefined ? o.x2 : (o.x + (o.w || 0)), y2 = o.y2 !== undefined ? o.y2 : o.y;
+        return near(x1, y1) || near(x2, y2);
+      });
+    }
     /* 3. a free label near a line sits just above it and gets a tie */
     for (const st of out) {
       const lines = st.ops.filter(o => o.k === 'arrow' || o.k === 'line' || o.k === 'underline');
       for (const o of st.ops) {
         if (o.k !== 'write' && o.k !== 'title') continue;
         let best = null, bd = 0.22;
+        for (const sh of st.ops) {
+          if (sh === o || !sh.text || (sh.k !== 'box' && sh.k !== 'circle')) continue;
+          const b = rectOf(sh); if (!b) continue;
+          const sx = b.x + b.w / 2, sy = b.y;
+          const d = Math.hypot((o.x || 0) - sx, (o.y || 0) - sy);
+          if (d < bd) { bd = d; best = { mx: sx, my: sy - 0.01, above: true }; }
+        }
         for (const ln of lines) {
           const mx = (ln.x1 !== undefined ? (ln.x1 + ln.x2) / 2 : (ln.x + (ln.w || 0) / 2));
           const my = (ln.y1 !== undefined ? (ln.y1 + ln.y2) / 2 : ln.y);
           const d = Math.hypot((o.x || 0) - mx, (o.y || 0) - my);
-          if (d < bd) { bd = d; best = { mx: mx, my: my }; }
+          if (d < bd) { bd = d; best = { mx: mx, my: my, above: false }; }
         }
         if (best) {
           o.x = best.mx;
-          o.y = best.my - 0.045;
+          o.y = best.my - (best.above ? 0.055 : 0.045);
           o._tie = { x: best.mx, y: best.my };
         }
       }
