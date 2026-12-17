@@ -52,8 +52,8 @@ function plShell() {
     #view-play{padding:0 0 24px}
     .pl-bar{position:sticky;top:56px;z-index:20;display:flex;gap:8px;align-items:center;justify-content:space-between;background:#faf9f6;padding:8px 2px;border-bottom:1px solid var(--line)}
     .pl-ref{font-size:12.5px;color:var(--muted)}
-    .pl-frame{margin:10px 0 0;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#fff;position:relative;max-height:24dvh}
-    .pl-frame img{max-height:24dvh;width:auto;max-width:100%;margin:0 auto;display:block}
+    .pl-frame{margin:10px 0 0;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#fff;position:relative;max-height:24vh}
+    .pl-frame img{max-height:24vh;width:auto;max-width:100%;margin:0 auto;display:block}
     .pl-frame .pg-mark{position:absolute;border:2px solid #e2a300;background:rgba(255,211,77,.28);border-radius:6px;pointer-events:none}
     #pl-canvas{width:100%;height:auto;display:block;margin:10px 0 0;border:1px solid var(--line);border-radius:14px;background:#fff;cursor:pointer}
     .pl-cap{font-size:14.5px;line-height:1.8;color:#241f1a;margin-top:8px;min-height:2.6em;text-align:center}
@@ -67,9 +67,9 @@ function plShell() {
     .pl-ans{font-size:14px;line-height:1.85;margin-top:8px;color:#241f1a}
     #view-play.fs{position:fixed;inset:0;z-index:95;background:#faf9f6;padding:8px 12px 12px;overflow:auto;display:flex;flex-direction:column}
     #view-play.fs .pl-bar{position:static}
-    #view-play.fs #pl-canvas{width:auto;height:auto;max-width:100%;max-height:calc(100dvh - 320px);margin:8px auto 0}
-    #view-play.fs .pl-frame{max-height:26dvh;overflow:hidden}
-    #view-play.fs .pl-frame img{width:auto;max-width:100%;max-height:26dvh;margin:0 auto;display:block}
+    #view-play.fs #pl-canvas{width:auto;height:auto;max-width:100%;max-height:calc(100vh - 320px);margin:8px auto 0}
+    #view-play.fs .pl-frame{max-height:26vh;overflow:hidden}
+    #view-play.fs .pl-frame img{width:auto;max-width:100%;max-height:26vh;margin:0 auto;display:block}
     `;
     document.head.appendChild(st);
     $('#pl-back').onclick = () => { plPause(); openLesson(PL.idx); };
@@ -117,7 +117,7 @@ async function plSetPage(sec) {
     if (!bytes) throw new Error('الملف مش محفوظ على الجهاز');
     const imgs = await renderPages(bytes, sec.page, sec.page);
     if (!imgs.length) throw new Error('الصفحة مش متاحة');
-    frame.innerHTML = '<img src="data:image/jpeg;base64,' + imgs[0] + '" alt="صفحة ' + sec.page + '">';
+    frame.innerHTML = '<img src="data:image/jpeg;base64,' + imgs[0] + '" alt="صفحة ' + sec.page + '" style="max-height:24vh;width:auto;max-width:100%;margin:0 auto;display:block">';
     if (sec.mark) {
       const m = sec.mark, el = document.createElement('div');
       el.className = 'pg-mark';
