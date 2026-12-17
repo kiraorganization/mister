@@ -306,7 +306,7 @@
   }
 
   /* text sizes follow the group scale, so a composed drawing grows as one piece */
-  const origOp = WB.op.bind(WB);
+  const origOp = WB.op;   /* called with the drawer as this, never bound */
   WB.op = function (o, p) {
     if (o && o._tie) {
       const c = this.ctx;
@@ -327,7 +327,7 @@
       c.restore();
       return;
     }
-    return origOp(o, p);
+    return origOp.call(this, o, p);
   };
 
   const origShow2 = window.plShow;
