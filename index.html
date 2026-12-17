@@ -442,7 +442,7 @@ const PDFJS_W = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/legacy/build/pd
 const JSZIP = 'https://cdn.jsdelivr.net/npm/jszip@3.10.2/dist/jszip.min.js';
 
 const LS = {
-  key: 'mr_key', model: 'mr_model', voice: 'mr_voice', voiceName: 'mr_voice_name',
+  key: 'mr_key', model: 'mr_model2', voice: 'mr_voice', voiceName: 'mr_voice_name',
   dialect: 'mr_dialect', depth: 'mr_depth', voices: 'mr_voices', lastBook: 'mr_last_book',
   borrowedFrom: 'vs_key'
 };
@@ -2468,6 +2468,19 @@ async function pageIndex(book, onProg) {
   return out;
 }
 
+
+/* the fallback path asks for JSON; unwrap it so the bubble shows prose */
+function cleanAnswer(t) {
+  let s = String(t || '').trim();
+  if (!s) return s;
+  const m = /"response"\s*:\s*"((?:[^"\\]|\\.)*)/.exec(s);
+  if (m) { try { return JSON.parse('"' + m[1] + '"'); } catch (e) { return m[1].replace(/\\n/g, '\n').replace(/\\"/g, '"'); } }
+  if (s.startsWith('{')) {
+    try { const j = JSON.parse(s); return String(j.response || j.answer || j.text || s); } catch (e) { }
+  }
+  return s;
+}
+
 const AR_STOP = /^(في|من|على|عن|الى|إلى|مع|هو|هي|ده|دي|اللي|ايه|إيه|ليه|ازاي|إزاي|كان|كانت|الكتاب|كتاب|صفحة|ولا|او|أو|ثم|كل|بعد|قبل|عند|بين|حتى|لحد|علشان|عشان)$/;
 function tokens(t) {
   return String(t || '').toLowerCase().replace(/[^\u0621-\u064Aa-z0-9\s]/g, ' ').split(/\s+/)
@@ -2599,6 +2612,19 @@ async function gatherEvidence(q, stage) {
     }
   }
   ev.sort((a, b) => b.s - a.s);
+  if (!ev.length || ev[0].s === 0) {
+    const b = picked[0];
+    if (b) {
+      const first = [];
+      if (b.mode === 'scan') { for (let p = 1; p <= Math.min(3, b.pages || 3); p++) first.push({ book: b, page: p, kind: 'img', s: 0 }); }
+      else {
+        const pages = (await pageTexts(b)) || [];
+        const list = pages.length ? pages : (b.lessons || []).map((l, i) => ({ page: i + 1, text: l.text || '' }));
+        list.slice(0, 3).forEach(x => first.push({ book: b, page: x.page, kind: 'txt', text: x.text, s: 0 }));
+      }
+      return first;
+    }
+  }
   return ev.slice(0, wide ? 10 : 5);
 }
 
@@ -2641,6 +2667,7 @@ async function chatSend() {
 - لو السؤال عن محتوى الكتب والمقتطفات مفيهاش الإجابة، قول "مش لاقي ده في الكتب اللي اخترتها" واقترح صفحة أو درس قريب لو واضح. ممنوع تخترع.
 - ممنوع تخترع أرقام صفحات أو أسماء ملفات مش موجودة في المقتطفات.
 - خلي الرد قصير: ٣ لـ ٦ جمل، إلا لو الطالب طلب تفصيل.
+- ردّك نص عادي بالعامية، مش JSON ومش أكواد.
 - الشغل الأول: لو الطالب طلب حاجة (امتحان، أسئلة، تلخيص، حل، شرح)، اعملها من أول سطر. جملة تشجيع واحدة مسموحة، وبعدها الشغل على طول. ممنوع نصايح مذاكرة أو راحة أو "قم كمل" بدل الشغل.
 - لو طلب امتحان أو اختبار أو أسئلة على وحدة أو درس: اعمل امتحان حقيقي من صفحات الكتب اللي عندك.
   الشكل: ٦ لـ ١٠ أسئلة، متنوعة (اختيار من متعدد، صح وغلط، مقال قصير)، كل سؤال جنبه درجته بين قوسين، وكل سؤال وراه المصدر (الكتاب والصفحة).
@@ -2655,7 +2682,7 @@ async function chatSend() {
     let full = '';
     const onDelta = (d, all) => {
       full = all;
-      bubble.textContent = all;
+      bubble.textContent = cleanAnswer(all);
       bubble.appendChild(caret);
       bubble.scrollIntoView({ block: 'nearest' });
     };
@@ -2666,11 +2693,13 @@ async function chatSend() {
         const raw = imgs.length
           ? await callVision(sys, ctx + '\n\nسؤال الطالب: ' + q, imgs, { maxTokens: 1200 })
           : await callText(sys, ctx + '\n\nسؤال الطالب: ' + q, { maxTokens: 1200 });
-        full = String(raw || '').trim();
+        full = cleanAnswer(raw);
         bubble.textContent = full;
       }
     }
     caret.remove();
+    full = cleanAnswer(full);
+    bubble.textContent = full;
     const cites = [];
     const seen = new Set();
     const re = /(?:صفحة|صفحه)\s*([0-9٠-٩]{1,4})/g;
