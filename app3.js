@@ -36,12 +36,12 @@
     if (!d || !d.ctx) return;
     const c = d.ctx, W = d.W, H = d.H;
     const t = String(txt || '').trim();
-    const bandH = Math.round(H * 0.28);
+    const bandH = Math.round(H * 0.20);
     c.save();
     c.globalAlpha = 0.97; c.fillStyle = '#FFFDF6'; c.fillRect(0, H - bandH, W, bandH); c.globalAlpha = 1;
     c.strokeStyle = '#E6DCCC'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, H - bandH); c.lineTo(W, H - bandH); c.stroke();
     if (!t) { c.restore(); return; }
-    let fs = 32;
+    let fs = 27;
     c.direction = 'rtl'; c.textAlign = 'right';
     const wrap = size => {
       c.font = '600 ' + size + 'px "Noto Naskh Arabic", Cairo, sans-serif';
@@ -51,7 +51,7 @@
       return lines;
     };
     let lines = wrap(fs);
-    while (lines.length > 3 && fs > 20) { fs -= 2; lines = wrap(fs); }
+    while (lines.length > 2 && fs > 20) { fs -= 2; lines = wrap(fs); }
     const lh = Math.round(fs * 1.5);
     const startY = H - bandH + Math.round((bandH - lines.length * lh) / 2) + fs;
     c.fillStyle = '#241f1a';
@@ -63,11 +63,9 @@
   window.plDrawAt = function (i, local) {
     const sec = PL.secs[i];
     if (!sec || !PL.drawer) return;
-    /* قسم من غير سبورة: نفضل نعرض آخر رسمة، والكابشن يبقى كلام القسم نفسه */
+    /* قسم من غير سبورة: نمسح السبورة، مينفعش تفضل رسمة قسم تاني تحت كلام قسم */
     if (!(sec.board || []).length) {
-      const last = PL.lastBoard;
       PL.drawer.clearAll();
-      if (last) { for (const st of last) for (const o of (st.ops || [])) WB.op.call(PL.drawer, o, 1); }
       const line = String(sec.body || '').split(/(?<=[.!؟])\s/)[0].slice(0, 150);
       const cap0 = document.getElementById('pl-cap');
       if (cap0) cap0.textContent = line;
@@ -120,20 +118,62 @@
 
 
   /* سبورة الدرس النموذجي بخط اليد: كل شكل متصل بشيء، ومفيش خط سايب */
-  const DEMO_BOARD = [
-    { say: 'السوق مكان بيقابل فيه اللي بيشتري واللي بيبيع.', ops: [
-      { k: 'title', text: 'السوق', x: 0.62, y: 0.08 } ] },
-    { say: 'على الشمال المشتري، وعلى اليمين البايع.', ops: [
-      { k: 'circle', x: 0.22, y: 0.30, r: 0.13, text: 'مشترين' },
-      { k: 'circle', x: 0.78, y: 0.30, r: 0.13, text: 'بايع' } ] },
-    { say: 'والاتنين بيمسكوا في بعض عن طريق السعر.', ops: [
-      { k: 'arrow', x1: 0.37, y1: 0.30, x2: 0.63, y2: 0.30 } ] },
-    { say: 'لو السعر طلع فوق سعر التوازن، البضاعة تزيد والطلب يقل.', ops: [
-      { k: 'write', text: 'سعر التوازن', x: 0.72, y: 0.52 },
-      { k: 'arrow', x1: 0.50, y1: 0.56, x2: 0.50, y2: 0.66 } ] },
-    { say: 'الحالة دي اسمها فايض: بضاعة كتير من غير مشترين.', ops: [
-      { k: 'box', x: 0.30, y: 0.68, w: 0.40, h: 0.18, text: 'غالي' } ] }
+  /* خمس سبورات بخط اليد، واحدة لكل قسم: كل شكل متصل بشيء، ومفيش خط سايب */
+  const DEMO_BOARDS = [
+    /* 1 — الطلب والعرض */
+    [
+      { say: 'الطلب هو اللي الناس عايزة تشتريه بسعر معين، والعرض هو اللي البايعين عايزين يبيعوه.', ops: [
+        { k: 'title', text: 'الطلب والعرض', x: 0.66, y: 0.14 } ] },
+      { say: 'في النص سوق، وعلى الشمال المشتري وعلى اليمين البايع.', ops: [
+        { k: 'circle', x: 0.17, y: 0.44, r: 0.10, text: 'مشترين' },
+        { k: 'circle', x: 0.83, y: 0.44, r: 0.10, text: 'بايعين' },
+        { k: 'arrow', x1: 0.30, y1: 0.44, x2: 0.70, y2: 0.44 } ] }
+    ],
+    /* 2 — السعر الغالي يقلل الطلب */
+    [
+      { say: 'لو السعر طلع، الطلب يقل والعرض يزيد.', ops: [
+        { k: 'write', text: 'السعر يطلع', x: 0.62, y: 0.18 },
+        { k: 'arrow', x1: 0.42, y1: 0.22, x2: 0.24, y2: 0.38 },
+        { k: 'arrow', x1: 0.58, y1: 0.22, x2: 0.76, y2: 0.38 } ] },
+      { say: 'المشتري يدوّر على بديل أرخص، والبايع يزود الكمية عشان يكسب.', ops: [
+        { k: 'box', x: 0.04, y: 0.40, w: 0.36, h: 0.18, text: 'الطلب يقل' },
+        { k: 'box', x: 0.60, y: 0.40, w: 0.36, h: 0.18, text: 'العرض يزيد' } ] }
+    ],
+    /* 3 — سعر التوازن */
+    [
+      { say: 'خط الطلب نازل وخط العرض طالع، وبيتقاطعوا في نقطة واحدة.', ops: [
+        { k: 'arrow', x1: 0.12, y1: 0.20, x2: 0.86, y2: 0.50 },
+        { k: 'arrow', x1: 0.12, y1: 0.50, x2: 0.86, y2: 0.20 } ] },
+      { say: 'عند سعر التوازن الكمية المطلوبة تساوي الكمية المعروضة.', ops: [
+        { k: 'write', text: 'سعر التوازن', x: 0.58, y: 0.14 },
+        { k: 'arrow', x1: 0.50, y1: 0.55, x2: 0.50, y2: 0.40 },
+        { k: 'box', x: 0.36, y: 0.56, w: 0.28, h: 0.16, text: 'التوازن' } ] }
+    ],
+    /* 4 — الفايض والنقص */
+    [
+      { say: 'فوق التوازن فايض: بضاعة كتير، فالسعر ينزل.', ops: [
+        { k: 'box', x: 0.04, y: 0.20, w: 0.34, h: 0.18, text: 'فايض' },
+        { k: 'arrow', x1: 0.39, y1: 0.29, x2: 0.57, y2: 0.29 },
+        { k: 'box', x: 0.58, y: 0.20, w: 0.38, h: 0.18, text: 'السعر ينزل' } ] },
+      { say: 'وتحته نقص: بضاعة قليلة، فالسعر يطلع تاني. السوق بيصحح نفسه.', ops: [
+        { k: 'box', x: 0.04, y: 0.48, w: 0.34, h: 0.18, text: 'نقص' },
+        { k: 'arrow', x1: 0.39, y1: 0.57, x2: 0.57, y2: 0.57 },
+        { k: 'box', x: 0.58, y: 0.48, w: 0.38, h: 0.18, text: 'السعر يطلع' } ] }
+    ],
+    /* 5 — اللي بيغيّر التوازن */
+    [
+      { say: 'الدخل وتكلفة الإنتاج وأسعار البدائل هي اللي بتحرك السعر.', ops: [
+        { k: 'box', x: 0.03, y: 0.20, w: 0.28, h: 0.18, text: 'الدخل' },
+        { k: 'box', x: 0.36, y: 0.20, w: 0.28, h: 0.18, text: 'التكلفة' },
+        { k: 'box', x: 0.69, y: 0.20, w: 0.28, h: 0.18, text: 'البدائل' } ] },
+      { say: 'والتلاتة بيوصلوا لنفس الحاجة: سعر جديد، مش نفس السعر القديم.', ops: [
+        { k: 'arrow', x1: 0.17, y1: 0.38, x2: 0.32, y2: 0.54 },
+        { k: 'arrow', x1: 0.50, y1: 0.38, x2: 0.50, y2: 0.54 },
+        { k: 'arrow', x1: 0.83, y1: 0.38, x2: 0.68, y2: 0.54 },
+        { k: 'box', x: 0.24, y: 0.56, w: 0.52, h: 0.18, text: 'سعر جديد' } ] }
+    ]
   ];
+
 
 
   /* الدرس النموذجي أقسامه من غير رقم صفحة: نرقّمها بالترتيب بدل ما اللاعب يرفض يفتح */
@@ -143,8 +183,10 @@
       const d = S.book && S.book.lessons[idx] && S.book.lessons[idx].data;
       if (d && Array.isArray(d.sections)) {
         d.sections.forEach((s, i) => { if (!s.page) s.page = i + 1; });
-        if (d.sections.length && !(d.sections[0].board || []).length) {
-          d.sections[0].board = (String(S.book && S.book.id) === 'demo') ? DEMO_BOARD : (d.board || []);
+        if (String(S.book && S.book.id) === 'demo') {
+          d.sections.forEach((sec, i) => { if (DEMO_BOARDS[i]) sec.board = DEMO_BOARDS[i]; });
+        } else if (d.sections.length && !(d.sections[0].board || []).length) {
+          d.sections[0].board = d.board || [];
         }
       }
       return origOpen(idx);
@@ -318,7 +360,7 @@
     for (const st of out) for (const o of st.ops) { const b = rectOf(o); if (!b) continue;
       x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.w); y1 = Math.max(y1, b.y + b.h); }
     if (x1 <= x0 || y1 <= y0) return out;
-    const AX = 0.04, AY = 0.02, AW = 0.92, AH = 0.62;
+    const AX = 0.03, AY = 0.03, AW = 0.94, AH = 0.74;
     const bw = x1 - x0, bh = y1 - y0;
     const k = clamp(Math.min(AW / bw, AH / bh), 0.5, 3.2);
     const cx = x0 + bw / 2, cy = y0 + bh / 2;
