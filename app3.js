@@ -11,9 +11,9 @@
     let x0 = 1, y0 = 1, x1 = 0, y1 = 0;
     for (const b of boxes) { x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.w); y1 = Math.max(y1, b.y + b.h); }
     const bw = Math.max(0.02, x1 - x0), bh = Math.max(0.02, y1 - y0);
-    const AX = 0.05, AY = 0.05, AW = 0.90, AH = 0.60;
+    const AX = 0.07, AY = 0.07, AW = 0.86, AH = 0.56;
     let k = Math.min(AW / bw, AH / bh);
-    k = Math.min(k, 2.6);
+    k = Math.min(k, 1.0);   // never blow a drawing up: small and whole beats big and broken
     const cx = x0 + bw / 2, cy = y0 + bh / 2;
     const tx = (AX + AW / 2) - cx * k, ty = (AY + AH / 2) - cy * k;
     return (board || []).map(st => ({
@@ -84,6 +84,60 @@
     try { if (window.plMark) window.plMark(); } catch (e) { }
   };
 
+
+  /* صفحة الكتاب: لو مفيش ملف (الدرس النموذجي) منكسرش اللوحة */
+  window.plSetPage = async function (sec) {
+    const frame = document.getElementById('pl-frame');
+    if (!frame) return;
+    frame.innerHTML = '<div style="padding:16px;color:#6b645c;font-size:13px">بجيب صفحة ' + sec.page + '…</div>';
+    try {
+      const bytes = await bookBytes(S.book);
+      if (!bytes) throw new Error('no file');
+      const imgs = await renderPages(bytes, sec.page, sec.page);
+      if (!imgs || !imgs.length) throw new Error('no page');
+      frame.innerHTML = '<img src="data:image/jpeg;base64,' + imgs[0] + '" alt="صفحة ' + sec.page + '">';
+    } catch (e) {
+      frame.innerHTML = '<div style="padding:14px 16px;color:#7a6f63;font-size:13px;text-align:center">' +
+        (sec.head ? esc(sec.head) + ' · ' : '') + 'صفحة ' + sec.page + '</div>';
+    }
+  };
+
+  /* الدرس النموذجي أقسامه من غير رقم صفحة: نرقّمها بالترتيب بدل ما اللاعب يرفض يفتح */
+  const origOpen = window.openPlayer;
+  if (origOpen) {
+    window.openPlayer = async function (idx) {
+      const d = S.book && S.book.lessons[idx] && S.book.lessons[idx].data;
+      if (d && Array.isArray(d.sections)) d.sections.forEach((s, i) => { if (!s.page) s.page = i + 1; });
+      return origOpen(idx);
+    };
+  }
+
+  /* الصوت: محاولة واحدة بس، وبمهلة قصيرة. لو فشلت، الدرس يمشي بسرعة ثابتة */
+  window.plEnsureAudio = async function (i) {
+    const sec = PL.secs[i];
+    if (!sec || sec.ready) return sec;
+    if (sec.loading) { while (sec.loading && !sec.ready) await new Promise(r => setTimeout(r, 120)); return sec; }
+    sec.loading = true;
+    try {
+      const lines = sec.board.map(s => String(s.say || '').trim()).filter(Boolean);
+      if (!lines.length || !S.key) throw new Error('no audio');
+      const bytes = await Promise.race([
+        speakText(lines.join(' '), S.voice || 'Kore'),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('tts slow')), 4500))
+      ]);
+      const blob = new Blob([bytes], { type: 'audio/wav' });
+      sec.url = URL.createObjectURL(blob);
+      sec.audio = new Audio(sec.url);
+      sec.audio.preload = 'auto';
+      await new Promise(res => { sec.audio.onloadedmetadata = res; sec.audio.onerror = res; setTimeout(res, 2500); });
+      if (sec.audio.duration && isFinite(sec.audio.duration)) sec.dur = sec.audio.duration;
+      sec.bounds = plBounds(sec);
+    } catch (e) { sec.audio = null; }
+    sec.ready = true;
+    sec.loading = false;
+    return sec;
+  };
+
   /* التركيب قبل ما القسم يترسم */
   const origShow = window.plShow;
   if (origShow) {
@@ -98,10 +152,10 @@
   const st = document.createElement('style');
   st.textContent = [
     '#pl-cap{display:none!important}',
-    '.pl-frame{max-height:24vh;overflow:hidden}',
-    '.pl-frame img{max-height:24vh;width:auto;max-width:100%;margin:0 auto;display:block}',
-    '#pl-canvas{width:auto;max-width:100%;max-height:calc(100vh - 250px);margin:8px auto 0;display:block}',
-    '.pl-ctl{margin-top:8px}'
+    '#view-play .pl-frame{max-height:19vh;overflow:hidden;margin-top:8px}',
+    '#view-play .pl-frame img{max-height:19vh;width:auto;max-width:100%;margin:0 auto;display:block}',
+    '#view-play #pl-canvas{width:auto;max-width:100%;max-height:calc(100vh - 300px);margin:8px auto 0;display:block}',
+    '#view-play .pl-ctl{position:sticky;bottom:6px;z-index:40;margin-top:8px;background:rgba(255,255,255,.96);box-shadow:0 6px 20px -10px rgba(0,0,0,.35)}'
   ].join('\n');
   document.head.appendChild(st);
 })();
