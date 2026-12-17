@@ -200,9 +200,11 @@
       for (const box of st.ops) {
         if ((box.k !== 'box' && box.k !== 'circle') || box.text) continue;
         const b = rectOf(box); if (!b) continue;
-        let best = null, bd = 0.12;
+        let best = null, bd = 0.22;
         for (const lb of labels) {
-          const d = Math.hypot((lb.x || 0) - (b.x + b.w / 2), (lb.y || 0) - (b.y + b.h / 2));
+          const lx = Math.min(Math.max(lb.x || 0, b.x), b.x + b.w);
+          const ly = Math.min(Math.max(lb.y || 0, b.y), b.y + b.h);
+          const d = Math.hypot((lb.x || 0) - lx, (lb.y || 0) - ly);
           if (d < bd) { bd = d; best = lb; }
         }
         if (best) { box.text = best.text; best._drop = true; }
@@ -258,10 +260,12 @@
       st.ops = st.ops.filter(o => {
         if (o.k !== 'arrow' && o.k !== 'line' && o.k !== 'underline') return true;
         if (!shapes.length) return true;
-        const near = (x, y) => shapes.some(sh => { const b = rectOf(sh); if (!b) return false;
-          return x > b.x - 0.035 && x < b.x + b.w + 0.035 && y > b.y - 0.035 && y < b.y + b.h + 0.035; });
         const x1 = o.x1 !== undefined ? o.x1 : o.x, y1 = o.y1 !== undefined ? o.y1 : o.y;
         const x2 = o.x2 !== undefined ? o.x2 : (o.x + (o.w || 0)), y2 = o.y2 !== undefined ? o.y2 : o.y;
+        const len = Math.hypot(x2 - x1, y2 - y1);
+        if (o.k === 'line' && len < 0.35) return false;   /* lone short stroke: drop it */
+        const near = (x, y) => shapes.some(sh => { const b = rectOf(sh); if (!b) return false;
+          return x > b.x - 0.035 && x < b.x + b.w + 0.035 && y > b.y - 0.035 && y < b.y + b.h + 0.035; });
         return near(x1, y1) || near(x2, y2);
       });
     }
