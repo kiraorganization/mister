@@ -2476,8 +2476,11 @@ function cleanAnswer(t) {
   const m = /"response"\s*:\s*"((?:[^"\\]|\\.)*)/.exec(s);
   if (m) { try { return JSON.parse('"' + m[1] + '"'); } catch (e) { return m[1].replace(/\\n/g, '\n').replace(/\\"/g, '"'); } }
   if (s.startsWith('{')) {
-    try { const j = JSON.parse(s); return String(j.response || j.answer || j.text || s); } catch (e) { }
+    try { const j = JSON.parse(s); s = String(j.response || j.answer || j.text || s); } catch (e) { }
   }
+  s = s.replace(/\*\*/g, '').replace(/^\s*\*\s+/gm, '• ').replace(/(^|\n)\s*-\s+/g, '$1• ');
+  s = s.replace(/([\u0621-\u064A])(\d)/g, '$1 $2').replace(/(\d)([\u0621-\u064A])/g, '$1 $2');
+  try { s = fixSpacing(s); } catch (e) { }
   return s;
 }
 
