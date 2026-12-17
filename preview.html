@@ -1615,7 +1615,9 @@ function lessonHTML(d, i) {
         ١ الشرح ${pr.ans >= quiz.length ? '✓' : ''} &nbsp;·&nbsp; ٢ أربع أسئلة (${Math.min(pr.ans, quiz.length)}/${quiz.length}) &nbsp;·&nbsp; ٣ تمارين الكتاب ${pr.solved ? '✓' : ''}
       </div>
     </div>
-    ${l.pages ? `<div class="block"><h4>صفحات الدرس من الكتاب</h4><div id="bookpages" class="read"><p style="color:var(--muted);font-size:13px">بجيب صور الصفحات…</p></div></div>` : ''}
+    ${l.pages ? `<div class="block"><h4>صفحات الدرس من الكتاب</h4>
+      <button class="btn sm ghost" id="btn-read-lesson" style="margin:0 0 10px">اقرا الصفحات دي في القارئ</button>
+      <div id="bookpages" class="read"><p style="color:var(--muted);font-size:13px">بجيب صور الصفحات…</p></div></div>` : ''}
     ${(d.board && d.board.length) ? `<div class="block"><h4>السبورة</h4>
       <canvas id="wb" style="width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:12px;background:#fff"></canvas>
       <div id="wb-say" class="read" style="margin-top:10px;min-height:2.4em;font-size:16px"></div>
@@ -1674,6 +1676,9 @@ function wireLesson(i) {
         b2.innerHTML = imgs.map((b, k) => `<div class="pgwrap" data-pg="${k}" style="position:relative;margin-bottom:8px"><img src="data:image/jpeg;base64,${b}" alt="صفحة من الكتاب" style="width:100%;display:block;border-radius:10px;border:1px solid var(--line)"><div class="pgmark" style="position:absolute;display:none;border-radius:6px;background:${S.mark || '#FFD34D'};opacity:.45;box-shadow:0 0 0 2px rgba(0,0,0,.15)"></div></div>`).join('');
       } catch (e) { const b3 = $('#bookpages'); if (b3) b3.innerHTML = '<p style="font-size:13px;color:var(--muted)">' + esc(friendly(e)) + '</p>'; }
     })();
+  }
+  if ($('#btn-read-lesson') && l.pages) {
+    $('#btn-read-lesson').onclick = () => { try { readerOpen(S.book, l.pages[0]); } catch (e) { toast('القارئ مش جاهز'); } };
   }
   if ($('#wb') && d.board && d.board.length) {
     WB.mount($('#wb'), d.board);
@@ -3049,13 +3054,14 @@ function readerShell() {
   return v;
 }
 
-async function readerOpen(book) {
+async function readerOpen(book, startPage) {
   readerShell();
   RD.book = book; RD.next = 1; RD.zoom = 1; RD.busy = false; RD.pages = [];
+  const start = Math.max(1, Math.min(book.pages || 1, Number(startPage) || 1));
   $('#rd-pages').innerHTML = '';
   const total = book.mode === 'scan' ? (book.pages || 0) : Math.max(1, (book.pages || book.lessons.length));
   $('#rd-of').textContent = 'من ' + total;
-  $('#rd-page').value = '1';
+  $('#rd-page').value = String(start);
   RD.total = total;
   RD.bytes = book.mode === 'scan' ? await bookBytes(book) : null;
   RD.missing = book.mode === 'scan' && (!RD.bytes || !RD.bytes.byteLength);
@@ -3071,7 +3077,9 @@ async function readerOpen(book) {
     jumpTo(n);
   };
   $('#rd-lesson').onclick = () => backToLesson();
-  await fill(1);
+  await fill(start);
+  const el = $('#rd-pages .rd-pg[data-pg="' + start + '"]');
+  if (el) el.scrollIntoView({ block: 'start' });
 }
 
 function applyZoom() {
@@ -3163,6 +3171,11 @@ document.addEventListener('scroll', ev => {
   const sc = $('#rd-scroll');
   if (!sc || !RD.book) return;
   const r = sc.getBoundingClientRect();
+  const inp = $('#rd-page');
+  if (inp && document.activeElement !== inp) {
+    const p = currentPage();
+    if (p && inp.value !== String(p)) inp.value = String(p);
+  }
   if (r.bottom - window.innerHeight < 400 && RD.next <= RD.total && !RD.busy) fill(RD.next);
 }, true);
 
