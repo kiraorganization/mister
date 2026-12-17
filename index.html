@@ -1038,7 +1038,9 @@ async function readBook(file, onProg) {
     const bytes = new Uint8Array(await file.arrayBuffer());
     const probe = await pdfProbe(bytes);
     if (probe.charsPerPage < 60) {
-      return { title, text: '', pages: probe.pages, mode: 'scan', bytes };
+      let plan = null;
+      try { plan = await planScan(bytes, probe.pages); } catch (e) { console.warn('plan failed', e && e.message); }
+      return { title: (plan && plan.title) || title, text: '', pages: probe.pages, mode: 'scan', bytes, plan: plan && plan.lessons };
     }
     const r = await pdfText(file, onProg);
     return { title, text: tidyText(r.text), pages: probe.pages, mode: 'text', bytes };
@@ -1049,6 +1051,46 @@ async function readBook(file, onProg) {
   else r = { text: await file.text(), pages: 0 };
   return { title, text: tidyText(r.text), pages: r.pages || 0, mode: 'text' };
 }
+
+/* the book's own structure: read the cover + contents and take the real lesson list */
+async function planScan(bytes, pages) {
+  if (!S.key) return null;
+  const upto = Math.min(pages, 8);
+  const imgs = await renderPages(bytes, 1, upto);
+  if (!imgs.length) return null;
+  const sys = `انت بتقرا كتاب مدرسي مصري عشان تحدد دروسه زي ما هي في الكتاب.
+
+هتوصلك صور أول صفحات الكتاب (غلاف، مقدمة، فهرس المحتويات). دور على الفهرس الأول. رجّع JSON بس:
+{"title":"اسم الكتاب زي ما هو مكتوب على الغلاف","lessons":[{"title":"عنوان الدرس زي ما هو في الفهرس","from":1,"to":4}]}
+
+قواعد:
+- خد العناوين من الفهرس لو موجود، بالنص زي ما هو، من غير ترقيم زيادة.
+- "from" و"to" أرقام صفحات حقيقية من 1 لعدد صفحات الكتاب، مرتبة تصاعدي، ومفيش تداخل بين درس ودرس، ومفيش فراغات.
+- عدد الدروس زي ما الفهرس بيقول. لو مفيش فهرس، اقسم على العناوين الكبيرة اللي شوفتها.
+- لو مش شايف فهرس ولا عناوين واضحة، رجّع {"lessons":[]} ومتخترعش.`;
+  const user = `عدد صفحات الكتاب ${pages}. الصور من صفحة 1 لـ ${upto}.`;
+  const raw = await callVision(sys, user, imgs, { maxTokens: 1400, timeout: 90000 });
+  const j = parseJSON(raw);
+  let list = Array.isArray(j.lessons) ? j.lessons : [];
+  list = list.map(x => ({
+    title: String((x && x.title) || '').trim().slice(0, 90),
+    from: Math.max(1, Math.round(Number(x && x.from))),
+    to: Math.min(pages, Math.round(Number(x && x.to)))
+  })).filter(x => x.title && x.from >= 1 && x.to >= x.from && x.from <= pages);
+  list.sort((a, b) => a.from - b.from);
+  const out = [];
+  let next = 1;
+  for (const l of list) {
+    if (l.from > next) l.from = next;
+    if (l.to < l.from) continue;
+    out.push(l); next = l.to + 1;
+  }
+  if (out.length && out[out.length - 1].to < pages) out[out.length - 1].to = pages;
+  if (out.length < 2) return null;
+  const title = String(j.title || '').trim();
+  return { title: (title && title.length > 2 && !/كتاب|book/i.test(title) ? title : ''), lessons: out };
+}
+
 /* ---------------- splitting into lessons ---------------- */
 function cleanTitle(t) {
   return t.replace(/\s+/g, ' ').replace(/^[\s\-–—.:]+|[\s\-–—.:]+$/g, '').slice(0, 90);
@@ -1909,7 +1951,9 @@ function newBookId() { return 'b' + Date.now().toString(36) + Math.random().toSt
 async function makeBook(title, text, source, extra) {
   extra = extra || {};
   const scan = extra.mode === 'scan';
-  const lessons = scan ? splitByPages(extra.pages || 1) : splitIntoLessons(text);
+  const lessons = (scan && extra.plan && extra.plan.length)
+    ? extra.plan.map(p => ({ title: p.title, pages: [p.from, p.to], text: '' }))
+    : (scan ? splitByPages(extra.pages || 1) : splitIntoLessons(text));
   if (!lessons.length) throw new Error('مفيش حاجة تتشرح في الملف ده');
   if (!scan && words(text) < 40) throw new Error('النص قصير أوي، مفيش فيه حاجة تتشرح');
   const book = {
@@ -1933,7 +1977,7 @@ async function handleFile(file) {
   try {
     const r = await readBook(file, (i, n) => { const p = $('#prog'); if (p) p.textContent = 'صفحة ' + i + ' من ' + n; });
     if (r.mode !== 'scan' && words(r.text) < 120) throw new Error('مفيش نص مقروء في الملف ده.');
-    const book = await makeBook(r.title, r.text, 'file', { mode: r.mode, pages: r.pages, bytes: r.bytes });
+    const book = await makeBook(r.title, r.text, 'file', { mode: r.mode, pages: r.pages, bytes: r.bytes, plan: r.plan });
     openBook(book);
     toast(book.lessons.length + ' درس جاهزين');
   } catch (e) {
@@ -2871,4 +2915,176 @@ async function driveImport() {
     S.role = 'text';
   } catch (e) { }
   setTimeout(() => { try { renderHome(); } catch (e) { } }, 0);
+})();
+
+/* ============================================================
+   part6 — plain reading mode (no model, no key, no spinner)
+   ============================================================ */
+
+const RD = { book: null, bytes: null, next: 1, zoom: 1, busy: false, host: null, pages: [] };
+
+function readerShell() {
+  let v = $('#view-reader');
+  if (!v) {
+    v = document.createElement('section');
+    v.className = 'view'; v.id = 'view-reader';
+    v.innerHTML = `
+      <div class="rd-bar">
+        <button class="rd-btn" id="rd-lesson">ارجع للدرس</button>
+        <div class="rd-jump">
+          <input id="rd-page" inputmode="numeric" dir="ltr" aria-label="رقم الصفحة">
+          <span id="rd-of"></span>
+        </div>
+        <button class="rd-btn" id="rd-zout">−</button>
+        <button class="rd-btn" id="rd-zin">+</button>
+      </div>
+      <div class="rd-scroll" id="rd-scroll"><div id="rd-pages"></div><div id="rd-sent"></div></div>`;
+    document.body.appendChild(v);
+    const st = document.createElement('style');
+    st.textContent = `
+    #view-reader{padding:0}
+    .rd-bar{position:sticky;top:56px;z-index:20;display:flex;gap:8px;align-items:center;justify-content:space-between;background:#faf9f6;padding:8px 2px;border-bottom:1px solid var(--line)}
+    .rd-btn{font:inherit;font-size:12.5px;padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink2);cursor:pointer}
+    .rd-jump{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}
+    .rd-jump input{width:58px;padding:7px;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:13px;text-align:center}
+    .rd-scroll{max-height:none;padding:6px 0 40px}
+    .rd-pg{margin:0 0 10px;text-align:center}
+    .rd-pg img{width:100%;display:block;border-radius:10px;border:1px solid var(--line);background:#fff}
+    .rd-txt{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;font-size:15.5px;line-height:1.95;text-align:right;white-space:pre-wrap}
+    .rd-no{font-size:11.5px;color:var(--muted);margin:2px 0 6px}
+    `;
+    document.head.appendChild(st);
+  }
+  return v;
+}
+
+async function readerOpen(book) {
+  readerShell();
+  RD.book = book; RD.next = 1; RD.zoom = 1; RD.busy = false; RD.pages = [];
+  $('#rd-pages').innerHTML = '';
+  const total = book.mode === 'scan' ? (book.pages || 0) : Math.max(1, (book.pages || book.lessons.length));
+  $('#rd-of').textContent = 'من ' + total;
+  $('#rd-page').value = '1';
+  RD.total = total;
+  RD.bytes = book.mode === 'scan' ? await bookBytes(book) : null;
+  go('reader');
+  $('#rd-zin').onclick = () => { RD.zoom = Math.min(3, RD.zoom + 0.25); applyZoom(); };
+  $('#rd-zout').onclick = () => { RD.zoom = Math.max(1, RD.zoom - 0.25); applyZoom(); };
+  $('#rd-page').onchange = () => {
+    const n = Math.max(1, Math.min(RD.total, parseInt($('#rd-page').value, 10) || 1));
+    jumpTo(n);
+  };
+  $('#rd-lesson').onclick = () => backToLesson();
+  await fill(1);
+}
+
+function applyZoom() {
+  $$('#rd-pages .rd-pg').forEach(el => {
+    const img = el.querySelector('img');
+    if (img) img.style.width = Math.round(RD.zoom * 100) + '%';
+  });
+}
+
+async function fill(fromPage) {
+  if (!RD.book || RD.busy) return;
+  RD.busy = true;
+  const box = $('#rd-pages');
+  const to = Math.min(RD.total, fromPage + 2);
+  for (let p = fromPage; p <= to; p++) {
+    if (RD.pages.includes(p)) continue;
+    RD.pages.push(p);
+    const wrap = document.createElement('div');
+    wrap.className = 'rd-pg'; wrap.dataset.pg = p;
+    wrap.innerHTML = '<div class="rd-no">صفحة ' + p + '</div>';
+    box.appendChild(wrap);
+    try {
+      if (RD.book.mode === 'scan') {
+        if (!RD.bytes) throw new Error('الملف مش موجود على الجهاز');
+        const imgs = await renderPages(RD.bytes, p, p);
+        const img = document.createElement('img');
+        img.src = 'data:image/jpeg;base64,' + imgs[0];
+        img.alt = 'صفحة ' + p;
+        img.style.width = Math.round(RD.zoom * 100) + '%';
+        wrap.appendChild(img);
+      } else {
+        const pages = await pageTexts(RD.book);
+        const t = pages && pages.find(x => x.page === p);
+        const d = document.createElement('div');
+        d.className = 'rd-txt';
+        d.textContent = (t && t.text) || 'الصفحة دي مش فيها نص مقروء.';
+        wrap.appendChild(d);
+      }
+    } catch (e) {
+      const d = document.createElement('div');
+      d.className = 'rd-txt'; d.textContent = 'مش قادر أعرض الصفحة دي: ' + friendly(e);
+      wrap.appendChild(d);
+    }
+  }
+  RD.next = to + 1;
+  RD.busy = false;
+}
+
+function jumpTo(n) {
+  const el = $('#rd-pages .rd-pg[data-pg="' + n + '"]');
+  $('#rd-page').value = n;
+  if (el) { el.scrollIntoView({ block: 'start' }); return; }
+  $('#rd-pages').innerHTML = ''; RD.pages = [];
+  fill(n).then(() => {
+    const e2 = $('#rd-pages .rd-pg[data-pg="' + n + '"]');
+    if (e2) e2.scrollIntoView({ block: 'start' });
+  });
+}
+
+function currentPage() {
+  const sc = $('#rd-scroll');
+  if (!sc) return 1;
+  const mid = sc.getBoundingClientRect().top + 80;
+  let best = 1;
+  $$('#rd-pages .rd-pg').forEach(el => {
+    const r = el.getBoundingClientRect();
+    if (r.top <= mid) best = Number(el.dataset.pg) || best;
+  });
+  return best;
+}
+
+function backToLesson() {
+  const p = currentPage();
+  const b = RD.book;
+  let idx = -1;
+  if (b && b.lessons) {
+    b.lessons.forEach((l, i) => {
+      if (l.pages && p >= l.pages[0] && p <= l.pages[1]) idx = i;
+    });
+  }
+  if (idx < 0) { go('book'); return; }
+  S.book = b; S.idx = idx;
+  openLesson(idx);
+  toast('الدرس اللي فيه صفحة ' + p);
+}
+
+/* infinite scroll inside the reader */
+document.addEventListener('scroll', ev => {
+  const sc = $('#rd-scroll');
+  if (!sc || !RD.book) return;
+  const r = sc.getBoundingClientRect();
+  if (r.bottom - window.innerHeight < 400 && RD.next <= RD.total && !RD.busy) fill(RD.next);
+}, true);
+
+/* a "اقرا الكتاب" button on the book screen */
+(function hookBookReader() {
+  const orig = window.renderBook;
+  if (!orig) return;
+  window.renderBook = async function () {
+    await orig.apply(this, arguments);
+    const host = $('#view-book');
+    if (!host || !S.book || $('#btn-read')) return;
+    const b = document.createElement('button');
+    b.className = 'btn soft'; b.id = 'btn-read';
+    b.style.cssText = 'margin:0 0 12px';
+    b.textContent = 'اقرا الكتاب زي PDF';
+    b.onclick = () => readerOpen(S.book);
+    const anchor = $('#btn-start') || host.querySelector('.block');
+    if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(b, anchor.nextSibling);
+    else host.appendChild(b);
+  };
 })();
