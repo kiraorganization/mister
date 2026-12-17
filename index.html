@@ -1198,6 +1198,26 @@ async function bookBytes(book) {
   S.pdfs[book.id] = ab;
   return ab;
 }
+
+/* Arabic word-joining repair: light models sometimes glue a function word to the
+   next word ("عشاننسمع"). Split only when a known function word is followed by a
+   real remainder, so ordinary words are left alone. */
+const AR_FUNC = ['عشان','اللي','ماذا','لماذا','لكن','لأن','حتى','عند','بعد','قبل','بين','خلال','حسب','مثل','غير','بعض','نفس','هذا','هذه','ذلك','التي','الذي','علي','الى','إلى','في','من','عن','مع','كان','كانت','هناك','كذلك','أيضا','أيضاً','ولكن','وبعد','وقبل','لذلك','فقط','جدا','جداً','أكثر','أقل','كل','ثم','أو','لا','ما','هل','كيف','أين','متى'];
+const AR_FUNC_RE = new RegExp('^(' + AR_FUNC.slice().sort((a,b)=>b.length-a.length).join('|') + ')([\u0621-\u064A]{3,})$');
+function fixSpacing(s) {
+  if (typeof s !== 'string' || !/[\u0621-\u064A]/.test(s)) return s;
+  return s.split(' ').map(w => {
+    const m = AR_FUNC_RE.exec(w);
+    return m ? m[1] + ' ' + m[2] : w;
+  }).join(' ');
+}
+function fixDeep(o) {
+  if (typeof o === 'string') return fixSpacing(o);
+  if (Array.isArray(o)) return o.map(fixDeep);
+  if (o && typeof o === 'object') { Object.keys(o).forEach(k => { o[k] = fixDeep(o[k]); }); return o; }
+  return o;
+}
+
 const JUNK = /نص التمرين|الخطوة الأولى في الحل|عنوان الدرس|سؤال تسأله للطالب|الإجابة اللي توضحله|نصيحة للامتحان|عنوان قصير|معناه بكلام بسيط|شرح من ٢ لـ ٤ جمل|عنوان الدرس بكلامك|مثال واحد من الحياة|اختيار ١|فكرة كبيرة ١/;
 function sanitizeLesson(d) {
   if (!d || typeof d !== 'object') return d;
@@ -1209,7 +1229,7 @@ function sanitizeLesson(d) {
   d.exercises = (d.exercises || []).filter(x => x && ok(x.q) && Array.isArray(x.how) && x.how.length >= 2 && ok(x.answer));
   d.board = (d.board || []).filter(x => x && x.say && Array.isArray(x.ops) && x.ops.length);
   if (!ok(d.title)) d.title = '';
-  return d;
+  return fixDeep(d);
 }
 /* companions: the workbook / assessment books linked to this text book */
 async function companionsOf(book) {
