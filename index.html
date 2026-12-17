@@ -436,7 +436,7 @@ const $  = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 const API = 'https://generativelanguage.googleapis.com/v1beta';
 const TTS_MODELS = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts', 'gemini-2.5-flash-preview-tts'];
-const TEXT_FALLBACK = ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
+const TEXT_FALLBACK = ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-4-hydrogen'];
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/legacy/build/pdf.min.mjs';
 const PDFJS_W = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/legacy/build/pdf.worker.min.mjs';
 const JSZIP = 'https://cdn.jsdelivr.net/npm/jszip@3.10.2/dist/jszip.min.js';
@@ -447,7 +447,7 @@ const LS = {
   borrowedFrom: 'vs_key'
 };
 
-const S = { key: '', model: 'gemini-4-hydrogen', voice: '', voiceName: '', dialect: 'eg', depth: 'normal', book: null, idx: 0, voices: [] };
+const S = { key: '', model: 'gemini-3.1-flash-lite', voice: '', voiceName: '', dialect: 'eg', depth: 'normal', book: null, idx: 0, voices: [] };
 
 /* ---------------- tiny helpers ---------------- */
 function toast(msg, ms) {
@@ -528,7 +528,11 @@ function apiError(status, j) {
 function friendly(e) {
   if (!e) return 'حصل خطأ مش معروف.';
   if (e.auth) return 'المفتاح مش مظبوط أو مش مفعّل. افتح الإعدادات وجرّبه تاني.';
-  if (e.quota) return 'خلص الحد المسموح للمفتاح ده دلوقتي. استنى شوية أو جرّب موديل أخف من الإعدادات.';
+  if (e.quota) {
+    const m = /retry in ([0-9hms.\s]+)/i.exec(e.message || '');
+    const when = m ? m[1].trim() : '';
+    return 'خلص الحد المسموح للنهاردة على المفتاح ده' + (when ? ' — جوجل بتقول جرّب تاني بعد ' + when : '') + '. الدروس اللي خلصت محفوظة عندك، ولسه هتلاقيها زي ما هي.';
+  }
   if (/^HTTP 4\d\d$/.test(m0)) return 'جوجل رفض الطلب. لو ده أول استخدام، افتح الإعدادات ودوس «جرّبه» على المفتاح، أو غيّر الموديل. (' + m0 + ')';
   if (/Failed to fetch|NetworkError|load failed/i.test(e.message || '')) return 'النت قطع. جرّب تاني.';
   return e.message || 'حصل خطأ.';
@@ -658,6 +662,67 @@ async function callVision(system, user, images, opt) {
       if (t2) return t2;
       lastErr = new Error('رد فاضي من الموديل');
     } catch (e2) { lastErr = e2; if (e2.auth || e2.quota) throw e2; }
+  }
+  throw lastErr || new Error('مفيش موديل رد');
+}
+
+
+/* streaming: same request, but text arrives as it is written */
+async function streamModel(system, user, images, opt, onDelta) {
+  opt = opt || {};
+  const chain = [S.model].concat(TEXT_FALLBACK.filter(m => m !== S.model));
+  let lastErr = null;
+  for (const model of chain) {
+    const parts = [{ text: user }].concat((images || []).map(b64 => ({ inline_data: { mime_type: 'image/jpeg', data: b64 } })));
+    const c = new AbortController();
+    const to = setTimeout(() => c.abort(), opt.timeout || 120000);
+    let r;
+    try {
+      r = await fetch(API + '/models/' + model + ':streamGenerateContent?alt=sse', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': S.key },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: system }] },
+          contents: [{ role: 'user', parts }],
+          generationConfig: { maxOutputTokens: opt.maxTokens || 4096, responseMimeType: 'application/json' }
+        }),
+        signal: c.signal
+      });
+    } catch (e) {
+      clearTimeout(to); lastErr = e; continue;
+    }
+    clearTimeout(to);
+    if (!r.ok) {
+      const j = await r.json().catch(() => null);
+      const e = apiError(r.status, j);
+      lastErr = e;
+      if (e.auth) throw e;
+      if (e.notFound) continue;
+      continue;
+    }
+    const rd = r.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '', full = '';
+    while (true) {
+      const { done, value } = await rd.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const lines = buf.split('\n');
+      buf = lines.pop() || '';
+      for (const ln of lines) {
+        const s = ln.trim();
+        if (!s.startsWith('data:')) continue;
+        const payload = s.slice(5).trim();
+        if (!payload || payload === '[DONE]') continue;
+        try {
+          const j = JSON.parse(payload);
+          const t = textOf(j);
+          if (t) { full += t; if (onDelta) onDelta(t, full); }
+        } catch (e) { }
+      }
+    }
+    if (full.trim()) return full;
+    lastErr = new Error('رد فاضي من الموديل');
   }
   throw lastErr || new Error('مفيش موديل رد');
 }
@@ -1182,7 +1247,7 @@ async function companionBits(book, idx, stage) {
   }
   return { imgs, blocks, comps };
 }
-async function explainLesson(book, idx, stage) {
+async function explainLesson(book, idx, stage, onDelta) {
   const lesson = book.lessons[idx];
   const comp = await companionBits(book, idx, stage);
   const compNote = comp.blocks.length
@@ -1199,7 +1264,7 @@ async function explainLesson(book, idx, stage) {
 اقرا اللي في الصفحات دي بالعربي واشرحه للطالب زي ما المستر بيشرح. لو فيها عنوان أو تمرين أو سؤال، خده في حسبانك.${compNote}
 
 ${SCHEMA}`;
-    const raw = await callVision(teacherSystem(), user, imgs.concat(comp.imgs), { maxTokens: 4096, schema: LESSON_SCHEMA, timeout: 90000 });
+    const raw = await streamModel(teacherSystem(), user, imgs.concat(comp.imgs), { maxTokens: 4096, timeout: 90000 }, onDelta);
     const data = sanitizeLesson(parseJSON(raw));
     data._at = Date.now();
     return data;
@@ -1211,9 +1276,7 @@ ${String(lesson.text || '').slice(0, 9000)}
 """${compNote}
 
 ${SCHEMA}`;
-  let raw;
-  if (comp.imgs.length) raw = await callVision(teacherSystem(), user, comp.imgs, { maxTokens: 4096, schema: LESSON_SCHEMA, timeout: 90000 });
-  else raw = await callText(teacherSystem(), user, { maxTokens: 4096, schema: LESSON_SCHEMA });
+  const raw = await streamModel(teacherSystem(), user, comp.imgs, { maxTokens: 4096, timeout: 90000 }, onDelta);
   const data = sanitizeLesson(parseJSON(raw));
   data._at = Date.now();
   return data;
@@ -1443,6 +1506,12 @@ function openLesson(i) {
   }
   updateListenBtn();
   go('lesson');
+}
+function partialNarration(buf) {
+  const m = /"narration"\s*:\s*"((?:[^"\\]|\\.)*)/.exec(buf || '');
+  if (!m) return '';
+  try { return JSON.parse('"' + m[1].replace(/\n/g, ' ') + '"'); }
+  catch (e) { return m[1].replace(/\\n/g, ' ').replace(/\\"/g, '"').replace(/\\\\/g, '\\'); }
 }
 function progOf(l) {
   l.prog = l.prog || { ans: 0, ex: 0, exDone: [], solved: false };
@@ -1699,7 +1768,7 @@ async function generate(i) {
   if (generating[i]) return;
   generating[i] = true;
   let box = $('#genbox');
-  if (box) box.innerHTML = `<div class="loading"><div class="spin"></div><span id="genstage">بجهز الدرس…</span><br><small style="font-size:12px" id="genprog">ثانية ٠</small></div>`;
+  if (box) box.innerHTML = `<div class="loading"><div class="spin"></div><span id="genstage">بجهز الدرس…</span><br><small style="font-size:12px" id="genprog">ثانية ٠</small></div><div id="genlive" class="read" style="margin-top:10px;font-size:15.5px;line-height:1.9;min-height:1em"></div>`;
   const t0 = Date.now();
   const tick = setInterval(() => {
     const p = $('#genprog');
@@ -1708,7 +1777,12 @@ async function generate(i) {
   const stage = t => { const el = $('#genstage'); if (el) el.textContent = t; };
   try {
     stage(S.book.mode === 'scan' ? 'بجهز صور الصفحات من الكتاب…' : 'بقرا نص الدرس…');
-    const data = await explainLesson(S.book, i, stage);
+    const data = await explainLesson(S.book, i, stage, (d, all) => {
+      const el = $('#genlive'); if (!el) return;
+      const t = partialNarration(all);
+      if (t) el.textContent = t;
+      const st = $('#genstage'); if (st && t) st.textContent = 'المستر بيشرح…';
+    });
     clearInterval(tick);
     S.book.lessons[i].data = data;
     S.book.lessons[i].title = data.title || S.book.lessons[i].title;
