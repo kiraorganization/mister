@@ -827,7 +827,7 @@ const SCHEMA = `رجّع JSON بالمفاتيح دي بالظبط ومفيش أ
 "sections": واحدة لكل صفحة من صفحات الدرس، بالترتيب، وكل واحدة فيها "page" رقم الصفحة الحقيقية في الكتاب.
 كل section دي شرح للصفحة نفسها: اقرا اللي مكتوب فيها بالظبط، واشرحه هو، بكلماته ومصطلحاته وأمثلته. اقتبس جملة أو مصطلح من الصفحة بين علامتي تنصيص لو يساعد، وفسّره. ممنوع تلخيص الموضوع من برة الكتاب، وممنوع تقفز صفحة.
 طول الشرح يتبع الكتاب: كل صفحة ليها شرح حوالي دقيقة ونص كلام (١٥٠ لـ ٢٢٠ كلمة)، ولو الصفحة فيها فقرة طويلة أو رسم أو خريطة، فسّرها كلها. الصفحة اللي محتواها قليل (صورة أو عنوان أو صفحة تمارين) ينفع شرحها يكون أقصر، وممنوع تحشو كلام زيادة.
-"board" جوه كل section: رسمة للفكرة اللي في الصفحة دي (٢ لـ ٤ خطوات). استخدم أشكال مكتوب جواها ({"k":"box","text":"..."} أو {"k":"circle","text":"..."})، وأسهم للسبب والنتيجة، وخط زمني لو الصفحة فيها تواريخ. ممنوع مستطيل أو دايرة من غير "text"، وممنوع خطوة من غير رسم جديد.
+"board" جوه كل section: رسمة متحركة للفكرة اللي في الصفحة دي، ومن ٥ لـ ٨ خطوات بالظبط (أقل من ٥ مرفوض، وكل خطوة ترسم حاجة واحدة جديدة). استخدم أشكال مكتوب جواها ({"k":"box","text":"..."} أو {"k":"circle","text":"..."})، وأسهم للسبب والنتيجة، وخط زمني لو الصفحة فيها تواريخ. ممنوع مستطيل أو دايرة من غير "text"، وممنوع خطوة من غير رسم جديد، وممنوع خطوتين يرَسموا نفس الحاجة.
 وأربع أسئلة بالظبط في quiz، وأسئلة على نفس الصفحات دي.
 "board": دي السبورة اللي بترسم عليها وانت بتشرح. الرسمة لازم تكون رسمة للمعنى اللي في الدرس، مش مستطيل فاضي.
 اختار الشكل اللي يوصّل الفكرة: خط زمني (تواريخ بالترتيب)، أو سهم من سبب لنتيجة، أو مقارنة عمودين، أو خريطة مبسطة، أو هرم/مدرج.
@@ -916,6 +916,40 @@ async function fillMissingPages(book, idx, data, stage, onDelta) {
   return data;
 }
 
+/* a section board with fewer than five steps is not playable: repair it with a second call */
+async function ensureBoardSteps(book, idx, data, stage, onDelta) {
+  if (!data || !Array.isArray(data.sections) || !data.sections.length) return data;
+  let bytes = null;
+  if (book.mode === 'scan') { try { bytes = await bookBytes(book); } catch (e) { bytes = null; } }
+  let repairs = 0;
+  for (const s of data.sections) {
+    const n = (s.board || []).length;
+    if (n >= 5) continue;
+    if (repairs >= 3) break;
+    repairs++;
+    if (stage) stage('بكمّل خطوات سبورة صفحة ' + (s.page || '') + '…');
+    let imgs = [];
+    const pg = Number(s.page) || 0;
+    if (bytes && pg) { try { imgs = await renderPages(bytes, pg, pg); } catch (e) { imgs = []; } }
+    const user = `دي صفحة ${pg || ''} من كتاب «${book.title}». ده الشرح اللي قلته للطالب عن الصفحة دي:
+"""
+${String(s.body || '').slice(0, 1400)}
+"""
+عايز سبورة متحركة للصفحة دي، من ٥ لـ ٨ خطوات بالترتيب، وكل خطوة ترسم حاجة واحدة بس جديدة (عنوان، مستطيل مكتوب جواه، سهم، مقارنة، رقم)، وتتقال بجملة واحدة قصيرة.
+ممنوع خطوة فاضية، وممنوع تكرار نفس الرسم، وممنوع مستطيل أو دايرة من غير "text".
+ارجع JSON بس:
+{"board":[{"say":"جملة وانت بترسم","ops":[{"k":"title","text":"عنوان السبورة","x":0.9,"y":0.12}]},{"say":"جملة","ops":[{"k":"box","x":0.55,"y":0.26,"w":0.34,"h":0.13,"text":"اسم"}]},{"say":"جملة","ops":[{"k":"arrow","x1":0.55,"y1":0.33,"x2":0.4,"y2":0.33}]}]}
+كل الإحداثيات من 0 لـ 1.`;
+    try {
+      const raw = await streamModel(teacherSystem(), user, imgs, { maxTokens: 2400, timeout: 120000 }, onDelta);
+      const j = parseJSON(raw);
+      const b = (j && Array.isArray(j.board)) ? j.board.filter(x => x && x.say && Array.isArray(x.ops) && x.ops.length) : [];
+      if (b.length > n) s.board = fixDeep(b);
+    } catch (e) { console.warn('board repair failed', pg, e && e.message); }
+  }
+  return data;
+}
+
 const JUNK = /نص التمرين|الخطوة الأولى في الحل|عنوان الدرس|سؤال تسأله للطالب|الإجابة اللي توضحله|نصيحة للامتحان|عنوان قصير|معناه بكلام بسيط|شرح من ٢ لـ ٤ جمل|عنوان الدرس بكلامك|مثال واحد من الحياة|اختيار ١|فكرة كبيرة ١/;
 function sanitizeLesson(d) {
   if (!d || typeof d !== 'object') return d;
@@ -987,6 +1021,7 @@ ${SCHEMA}`;
     const raw = await streamModel(teacherSystem(), user, imgs.concat(comp.imgs), { maxTokens: 8192, timeout: 150000 }, onDelta);
     const data = sanitizeLesson(parseJSON(raw));
     await fillMissingPages(book, idx, data, stage, onDelta);
+    await ensureBoardSteps(book, idx, data, stage, onDelta);
     data._at = Date.now();
     return data;
   }
@@ -999,6 +1034,7 @@ ${String(lesson.text || '').slice(0, 9000)}
 ${SCHEMA}`;
   const raw = await streamModel(teacherSystem(), user, comp.imgs, { maxTokens: 8192, timeout: 150000 }, onDelta);
   const data = sanitizeLesson(parseJSON(raw));
+  await ensureBoardSteps(book, idx, data, stage, onDelta);
   data._at = Date.now();
   return data;
 }
@@ -1247,12 +1283,22 @@ function lessonHTML(d, i) {
     <div class="sec" style="margin:0 0 18px">
       <h5 style="margin-bottom:4px">${esc(x.head)}${x.page ? `<span class="pchip">صفحة ${esc(String(x.page))}</span>` : ''}</h5>
       <p>${esc(x.body)}</p>
-      ${(x.board && x.board.length) ? `<canvas class="secwb" data-sec="${si}" style="width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:12px;background:#fff;margin-top:8px"></canvas>
+      ${(x.board && x.board.length) ? `<canvas class="secwb" data-sec="${si}" style="width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:12px;background:#fff;margin-top:8px;cursor:pointer"></canvas>
       <div class="secsay" id="secsay-${si}" style="font-size:13.5px;color:var(--muted);margin-top:6px;min-height:1.4em"></div>
-      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px">
-        <button class="btn sm" data-play="${si}">شغّل السبورة</button>
-        <div id="secchips-${si}" style="display:flex;gap:6px;flex-wrap:wrap"></div>
-      </div>` : ''}
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px">
+        <button class="btn sm" data-play="${si}">▶ شغّل</button>
+        <button class="btn sm ghost" data-pause="${si}">⏸ وقّف</button>
+        <button class="btn sm ghost" data-prev="${si}">‹ اللي فات</button>
+        <button class="btn sm ghost" data-next="${si}">اللي بعده ›</button>
+        <span id="secstep-${si}" style="font-size:12px;color:#0b6b4f"></span>
+      </div>
+      <div id="secchips-${si}" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"></div>
+      <div id="secsel-${si}" style="font-size:12px;color:#8a6d1f;margin-top:6px;min-height:1.2em">دوس على أي شكل في السبورة عشان تسأل عنه</div>
+      <div style="display:flex;gap:6px;margin-top:6px">
+        <input id="secask-${si}" placeholder="اسأل عن الخطوة أو الشكل اللي مختاره…" style="flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:14px">
+        <button class="btn sm" id="secaskbtn-${si}">اسأل</button>
+      </div>
+      <div id="secans-${si}" style="font-size:14px;line-height:1.85;margin-top:6px;color:#241f1a"></div>` : ''}
     </div>`).join('');
   const terms = (d.terms || []).map(t => `<div class="term"><b>${esc(t.t)}</b><p>${esc(t.d)}</p></div>`).join('');
   const exam = (d.exam || []).map(x => `<li>${esc(x)}</li>`).join('');
@@ -2901,6 +2947,168 @@ SecDrawer.prototype.drawOp = function (o) {
     requestAnimationFrame(frame);
   });
 };
+function secOf(si) {
+  const d = S.book && S.book.lessons[S.idx] && S.book.lessons[S.idx].data;
+  return d && (d.sections || [])[si];
+}
+
+/* bounding box of one drawn op, in 0..1 canvas coords */
+function opBox(o) {
+  if (!o) return null;
+  const W = 900, H = 620;
+  if (o.k === 'box') return { x: Number(o.x) || 0, y: Number(o.y) || 0, w: Number(o.w) || 0, h: Number(o.h) || 0 };
+  if (o.k === 'circle') {
+    const r = Number(o.r) || 0.1;
+    return { x: (Number(o.x) || 0) - r, y: (Number(o.y) || 0) - r * W / H, w: 2 * r, h: 2 * r * W / H };
+  }
+  if (o.k === 'underline') return { x: Number(o.x) || 0, y: (Number(o.y) || 0) - 0.02, w: Number(o.w) || 0.2, h: 0.05 };
+  if (o.k === 'title' || o.k === 'write') {
+    const size = o.k === 'title' ? 46 : 30;
+    const w = Math.max(0.08, String(o.text || '').length * size * 0.46) / W;
+    const h = size * 1.3 / H;
+    return { x: (Number(o.x) || 0.9) - w, y: (Number(o.y) || 0.16) - h * 0.95, w: w, h: h };
+  }
+  if (o.k === 'arrow' || o.k === 'line') {
+    const x1 = Number(o.x1) || 0, y1 = Number(o.y1) || 0, x2 = Number(o.x2) || 0, y2 = Number(o.y2) || 0;
+    return { x: Math.min(x1, x2) - 0.025, y: Math.min(y1, y2) - 0.035, w: Math.abs(x2 - x1) + 0.05, h: Math.abs(y2 - y1) + 0.07 };
+  }
+  if (o.k === 'sketch') {
+    const pts = o.points || [];
+    if (!pts.length) return null;
+    const xs = pts.map(p => Number(p[0]) || 0), ys = pts.map(p => Number(p[1]) || 0);
+    return { x: Math.min.apply(null, xs) - 0.02, y: Math.min.apply(null, ys) - 0.03, w: Math.max.apply(null, xs) - Math.min.apply(null, xs) + 0.04, h: Math.max.apply(null, ys) - Math.min.apply(null, ys) + 0.06 };
+  }
+  return null;
+}
+function inBox(b, nx, ny) {
+  if (!b) return false;
+  const pad = 0.012;
+  return nx >= b.x - pad && nx <= b.x + b.w + pad && ny >= b.y - pad && ny <= b.y + b.h + pad;
+}
+function opName(o) {
+  if (!o) return 'شكل';
+  if (o.text) return String(o.text);
+  if (o.k === 'arrow') return 'السهم';
+  if (o.k === 'line') return 'الخط';
+  if (o.k === 'box') return 'المستطيل';
+  if (o.k === 'circle') return 'الدايرة';
+  if (o.k === 'underline') return 'الخط اللي تحت الكلام';
+  if (o.k === 'sketch') return 'الرسمة';
+  return 'شكل';
+}
+
+/* a soft marker around whatever the student tapped */
+function markSel() {
+  const d = SP.drawer;
+  if (!d || !d.ctx || !SP.sel) return;
+  const b = opBox(SP.sel.op);
+  if (!b) return;
+  const c = d.ctx, W = d.W, H = d.H;
+  c.save();
+  c.globalAlpha = 0.16; c.fillStyle = '#e2a300';
+  c.fillRect(b.x * W, b.y * H, b.w * W, b.h * H);
+  c.globalAlpha = 1; c.strokeStyle = '#e2a300'; c.lineWidth = 3;
+  c.strokeRect(b.x * W, b.y * H, b.w * W, b.h * H);
+  c.restore();
+}
+
+/* tap on the board: which shape did the student point at? */
+function tapBoard(cv, si, ev) {
+  const r = cv.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  const nx = (ev.clientX - r.left) / r.width;
+  const ny = (ev.clientY - r.top) / r.height;
+  const sec = secOf(si);
+  const steps = (sec && sec.board) || [];
+  const upto = (SP.idx === si && SP.stepIdx != null) ? SP.stepIdx : steps.length - 1;
+  let hit = null;
+  for (let k = upto; k >= 0 && !hit; k--) {
+    const ops = (steps[k] || {}).ops || [];
+    for (let j = ops.length - 1; j >= 0; j--) { if (inBox(opBox(ops[j]), nx, ny)) { hit = { k: k, op: ops[j] }; break; } }
+  }
+  if (!hit) {
+    for (let k = steps.length - 1; k >= 0 && !hit; k--) {
+      const ops = (steps[k] || {}).ops || [];
+      for (let j = ops.length - 1; j >= 0; j--) { if (inBox(opBox(ops[j]), nx, ny)) { hit = { k: k, op: ops[j] }; break; } }
+    }
+  }
+  const lbl = document.getElementById('secsel-' + si);
+  if (!hit) {
+    SP.sel = null;
+    if (lbl) lbl.textContent = 'مفيش شكل تحت إيدك — دوس على المستطيل أو السهم أو العنوان نفسه';
+    return;
+  }
+  SP.sel = { si: si, k: hit.k, op: hit.op };
+  if (lbl) lbl.textContent = 'مختار: ' + opName(hit.op) + ' · خطوة ' + (hit.k + 1) + ' — اسأل عنه تحت';
+  markSel();
+}
+
+async function secAsk(si) {
+  const inp = document.getElementById('secask-' + si);
+  const q = ((inp && inp.value) || '').trim();
+  if (!q) { toast('اكتب سؤالك الأول'); return; }
+  const sec = secOf(si);
+  if (!sec) return;
+  const out = document.getElementById('secans-' + si);
+  if (out) out.textContent = 'بفكر…';
+  const sel = (SP.sel && SP.sel.si === si) ? SP.sel : null;
+  let k = (SP.idx === si && SP.stepIdx != null) ? SP.stepIdx : 0;
+  if (sel) k = sel.k;
+  const step = (sec.board || [])[k] || {};
+  const sys = 'انت المستر. الطالب واقف على خطوة في السبورة وبيسأل عنها. جاوب في ٢ لـ ٤ جمل بالعامية المصرية، عن الخطوة دي بالظبط، واربطها بصفحة الكتاب. متتكلمش عن حاجة تانية.';
+  const user = 'صفحة ' + (sec.page || '') + ' من «' + S.book.title + '»\nالشرح: ' + String(sec.body || '').slice(0, 1200) +
+    '\nالخطوة ' + (k + 1) + ': ' + (step.say || '') +
+    '\nاللي مرسوم فيها: ' + ((step.ops || []).map(o => opName(o)).join(' · ')) +
+    (sel ? ('\nالطالب بيشاور على: ' + opName(sel.op)) : '') +
+    '\nسؤال الطالب: ' + q;
+  try {
+    const raw = await callText(sys, user, { maxTokens: 700 });
+    let t = String(raw || '').trim();
+    try { const j = JSON.parse(t); t = j.answer || j.response || t; } catch (e) { }
+    t = cleanAnswer(t);
+    if (out) out.textContent = t;
+    if (S.key) {
+      try {
+        const bytes = await speakText(t, S.voice || 'Kore');
+        const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
+        new Audio(url).play().catch(() => { });
+      } catch (e) { }
+    }
+  } catch (e) {
+    if (out) out.textContent = friendly(e);
+  }
+}
+
+function stepLabel(si) {
+  const st = document.getElementById('secstep-' + si);
+  if (!st) return;
+  const steps = SP.steps || [];
+  const cur = (SP.stepIdx == null ? 0 : SP.stepIdx);
+  st.textContent = steps.length ? ('خطوة ' + (cur + 1) + ' من ' + steps.length) : '';
+}
+
+function chipsFor(si) {
+  const box = document.getElementById('secchips-' + si);
+  const sec = secOf(si);
+  const steps = (sec && sec.board) || [];
+  if (box) {
+    box.innerHTML = '';
+    steps.forEach((s, k) => {
+      const b = document.createElement('button');
+      b.className = 'btn sm ghost';
+      b.style.cssText = 'font-size:11.5px;padding:5px 8px';
+      b.textContent = 'خطوة ' + (k + 1);
+      b.onclick = () => jumpTo(si, k);
+      box.appendChild(b);
+    });
+  }
+  const st = document.getElementById('secstep-' + si);
+  if (st) {
+    const cur = (SP.idx === si && SP.stepIdx != null) ? SP.stepIdx : 0;
+    st.textContent = steps.length ? ('خطوة ' + (cur + 1) + ' من ' + steps.length) : '';
+  }
+}
+
 function mountSecBoards(d) {
   const secs = (d && d.sections) || [];
   $$('canvas.secwb').forEach(cv => {
@@ -2908,9 +3116,17 @@ function mountSecBoards(d) {
     const sec = secs[si];
     if (!sec || !sec.board || !sec.board.length) return;
     const drawer = new SecDrawer(cv, sec.board, $('#secsay-' + si));
-    const btn = document.querySelector('[data-play="' + si + '"]');
-    if (btn) btn.onclick = () => { if (SP.playing && SP.idx === si) pauseSection(); else playSection(si); };
     drawer.clearAll();
+    const on = (sel, fn) => { const b = document.querySelector(sel); if (b) b.onclick = fn; };
+    on('[data-play="' + si + '"]', () => { if (SP.playing && SP.idx === si) { pauseSection(); toast('وقفنا هنا، والخطوة محفوظة'); } else playSection(si); });
+    on('[data-pause="' + si + '"]', () => { pauseSection(); toast('وقفنا هنا، والخطوة محفوظة'); });
+    on('[data-prev="' + si + '"]', () => stepBy(si, -1));
+    on('[data-next="' + si + '"]', () => stepBy(si, 1));
+    const inp = document.getElementById('secask-' + si);
+    if (inp) inp.onkeydown = ev => { if (ev.key === 'Enter') secAsk(si); };
+    on('#secaskbtn-' + si, () => secAsk(si));
+    cv.onclick = ev => tapBoard(cv, si, ev);
+    chipsFor(si);
   });
 }
 
@@ -2967,7 +3183,7 @@ function loadPos() {
   try { return Number(localStorage.getItem(SP.key) || 0) || 0; } catch (e) { return 0; }
 }
 
-async function playSection(si) {
+async function prepSection(si) {
   const d = S.book && S.book.lessons[S.idx] && S.book.lessons[S.idx].data;
   const sec = d && (d.sections || [])[si];
   if (!sec || !sec.board || !sec.board.length) return;
@@ -2977,6 +3193,8 @@ async function playSection(si) {
   SP.idx = si;
   SP.key = 'secpos:' + S.book.id + ':' + S.idx + ':' + si;
   SP.steps = sec.board;
+  SP.sel = null;
+  SP.stepIdx = 0;
   SP.drawer = new SecDrawer(cv, sec.board, document.getElementById('secsay-' + si));
   SP.drawer.stop = false;
   SP.drawer.clearAll();
@@ -3002,8 +3220,27 @@ async function playSection(si) {
   } catch (e) { SP.audio = null; }
   let acc = 0;
   SP.bounds = chars.map(c => { const s = acc; acc += c; return { from: s / totalChars * dur, to: acc / totalChars * dur }; });
-  setBtn('شغّل');
+  setBtn('▶ شغّل');
+  chipsFor(si);
+}
+
+async function playSection(si) {
+  await prepSection(si);
+  if (!SP.bounds.length) return;
   await startAt(loadPos(), true);
+}
+
+async function jumpTo(si, k) {
+  if (SP.idx !== si || !SP.bounds.length) await prepSection(si);
+  jumpSection(k);
+}
+
+async function stepBy(si, delta) {
+  if (SP.idx !== si || !SP.bounds.length) await prepSection(si);
+  const n = SP.bounds.length;
+  if (!n) return;
+  const cur = (SP.stepIdx == null ? 0 : SP.stepIdx);
+  jumpSection(Math.max(0, Math.min(n - 1, cur + delta)));
 }
 
 async function startAt(sec, autoplay) {
@@ -3017,13 +3254,16 @@ async function startAt(sec, autoplay) {
   const cap = document.getElementById('secsay-' + si);
   for (let k = 0; k < SP.steps.length; k++) {
     const b = SP.bounds[k]; if (!b) continue;
-    if (SP.cur >= b.to) { for (const o of (SP.steps[k].ops || [])) WB.op.call(SP.drawer, o, 1); if (cap) cap.textContent = SP.steps[k].say || ''; }
+    if (SP.cur >= b.to) { for (const o of (SP.steps[k].ops || [])) WB.op.call(SP.drawer, o, 1); if (cap) cap.textContent = SP.steps[k].say || ''; SP.stepIdx = k; }
     else if (SP.cur > b.from) {
       const p = (SP.cur - b.from) / Math.max(0.01, b.to - b.from);
       for (const o of (SP.steps[k].ops || [])) WB.op.call(SP.drawer, o, p);
       if (cap) cap.textContent = SP.steps[k].say || '';
+      SP.stepIdx = k;
     }
   }
+  markSel();
+  stepLabel(si);
   if (SP.audio) { try { SP.audio.currentTime = SP.cur; } catch (e) { } }
   if (autoplay) { SP.playing = true; if (SP.audio) SP.audio.play().catch(() => { }); tick(); }
   updateChips(si);
@@ -3042,6 +3282,9 @@ function tick() {
       for (let j = 0; j < k; j++) for (const o of (SP.steps[j].ops || [])) WB.op.call(SP.drawer, o, 1);
       for (const o of (SP.steps[k].ops || [])) WB.op.call(SP.drawer, o, p);
       if (cap) cap.textContent = SP.steps[k].say || '';
+      SP.stepIdx = k;
+      markSel();
+      stepLabel(si);
       break;
     }
   }
@@ -3082,7 +3325,7 @@ function updateChips(si) {
     box.appendChild(b);
   });
   const pb = document.querySelector('[data-play="' + si + '"]');
-  if (pb) pb.textContent = SP.playing ? 'وقّف' : 'شغّل السبورة';
+  if (pb) pb.textContent = SP.playing ? '⏸ شغال…' : '▶ شغّل';
 }
 
 /* ============================================================
