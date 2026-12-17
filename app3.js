@@ -63,6 +63,19 @@
   window.plDrawAt = function (i, local) {
     const sec = PL.secs[i];
     if (!sec || !PL.drawer) return;
+    /* قسم من غير سبورة: نفضل نعرض آخر رسمة، والكابشن يبقى كلام القسم نفسه */
+    if (!(sec.board || []).length) {
+      const last = PL.lastBoard;
+      PL.drawer.clearAll();
+      if (last) { for (const st of last) for (const o of (st.ops || [])) WB.op.call(PL.drawer, o, 1); }
+      const line = String(sec.body || '').split(/(?<=[.!؟])\s/)[0].slice(0, 150);
+      const cap0 = document.getElementById('pl-cap');
+      if (cap0) cap0.textContent = line;
+      drawCaption(PL.drawer, line);
+      try { if (window.plMark) window.plMark(); } catch (e) { }
+      return;
+    }
+    PL.lastBoard = sec.board;
     const b = PL.bounds || [];
     PL.drawer.clearAll();
     let shown = '';
