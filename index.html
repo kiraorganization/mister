@@ -670,7 +670,8 @@ async function callVision(system, user, images, opt) {
 /* streaming: same request, but text arrives as it is written */
 async function streamModel(system, user, images, opt, onDelta) {
   opt = opt || {};
-  const chain = [S.model].concat(TEXT_FALLBACK.filter(m => m !== S.model));
+  const first = opt.prefer || S.model;
+  const chain = [first].concat(TEXT_FALLBACK.filter(m => m !== first));
   let lastErr = null;
   for (const model of chain) {
     const parts = [{ text: user }].concat((images || []).map(b64 => ({ inline_data: { mime_type: 'image/jpeg', data: b64 } })));
@@ -1333,11 +1334,13 @@ async function explainLesson(book, idx, stage, onDelta) {
       if (stage) stage('بجهز صورة صفحة ' + i + ' من ' + n + '…');
     });
     if (stage) stage('المستر بيقرا الصفحات وبيجهز الشرح…');
+    const nPages = lesson.pages[1] - lesson.pages[0] + 1;
     const user = `دي صور ${imgs.length} صفحة من كتاب الشرح «${book.title}» (صفحات ${lesson.pages[0]} لـ ${lesson.pages[1]}).
+عدد صفحات الدرس ${nPages}، فلازم ترجع ${nPages} عناصر في "sections" بالظبط، واحدة لكل صفحة، ومفيش صفحة تتسيب. لو الصفحة فيها فقرة أو رسم، فسّرها كلها. درس من صفحة واحدة بس مرفوض. الرد القصير مرفوض.
 اقرا اللي في الصفحات دي بالعربي واشرحه للطالب زي ما المستر بيشرح. لو فيها عنوان أو تمرين أو سؤال، خده في حسبانك.${compNote}
 
 ${SCHEMA}`;
-    const raw = await streamModel(teacherSystem(), user, imgs.concat(comp.imgs), { maxTokens: 8192, timeout: 150000 }, onDelta);
+    const raw = await streamModel(teacherSystem(), user, imgs.concat(comp.imgs), { maxTokens: 8192, timeout: 150000, prefer: 'gemini-3.6-flash' }, onDelta);
     const data = sanitizeLesson(parseJSON(raw));
     data._at = Date.now();
     return data;
@@ -1349,7 +1352,7 @@ ${String(lesson.text || '').slice(0, 9000)}
 """${compNote}
 
 ${SCHEMA}`;
-  const raw = await streamModel(teacherSystem(), user, comp.imgs, { maxTokens: 8192, timeout: 150000 }, onDelta);
+  const raw = await streamModel(teacherSystem(), user, comp.imgs, { maxTokens: 8192, timeout: 150000, prefer: 'gemini-3.6-flash' }, onDelta);
   const data = sanitizeLesson(parseJSON(raw));
   data._at = Date.now();
   return data;
