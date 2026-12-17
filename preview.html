@@ -439,6 +439,8 @@ const TTS_MODELS = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts', 'gemini
 const TEXT_FALLBACK = ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-4-hydrogen'];
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/legacy/build/pdf.min.mjs';
 const PDFJS_W = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/legacy/build/pdf.worker.min.mjs';
+const PDFJS_CMAPS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/cmaps/';
+const PDFJS_FONTS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/standard_fonts/';
 const JSZIP = 'https://cdn.jsdelivr.net/npm/jszip@3.10.2/dist/jszip.min.js';
 
 const LS = {
@@ -447,7 +449,7 @@ const LS = {
   borrowedFrom: 'vs_key'
 };
 
-const S = { key: '', model: 'gemini-3.1-flash-lite', voice: '', voiceName: '', dialect: 'eg', depth: 'normal', book: null, idx: 0, voices: [] };
+const S = { key: '', keys: [], model: 'gemini-3.1-flash-lite', voice: '', voiceName: '', dialect: 'eg', depth: 'normal', book: null, idx: 0, voices: [] };
 
 /* ---------------- tiny helpers ---------------- */
 function toast(msg, ms) {
@@ -490,6 +492,16 @@ const DB = (() => {
   };
 })();
 
+function nextKey() {
+  const ks = (S.keys || []).filter(Boolean);
+  if (ks.length < 2) return false;
+  const i = ks.indexOf(S.key);
+  const n = ks[(i + 1) % ks.length];
+  if (!n || n === S.key) return false;
+  S.key = n;
+  try { localStorage.setItem(LS.key, n); } catch (e) { }
+  return true;
+}
 function loadSettings() {
   try {
     S.key = localStorage.getItem(LS.key) || '';
@@ -500,6 +512,9 @@ function loadSettings() {
     S.dialect = localStorage.getItem(LS.dialect) || 'eg';
     S.depth = localStorage.getItem(LS.depth) || 'normal';
     S.voices = JSON.parse(localStorage.getItem(LS.voices) || '[]');
+    try { S.keys = JSON.parse(localStorage.getItem('mr_keys') || '[]'); } catch (e2) { S.keys = []; }
+    if (S.key && !S.keys.includes(S.key)) S.keys.unshift(S.key);
+    if (S.keys.length && !S.key) S.key = S.keys[0];
   } catch (e) { console.warn('settings', e); }
 }
 function saveSettings() {
@@ -540,6 +555,19 @@ function friendly(e) {
 
 /* ---------------- model calls ---------------- */
 async function postJSON(path, body, timeoutMs) {
+  const tries = Math.max(1, (S.keys || []).length);
+  let lastErr = null;
+  for (let a = 0; a < tries; a++) {
+    try { return await postJSONOnce(path, body, timeoutMs); }
+    catch (e) {
+      lastErr = e;
+      if ((e && (e.quota || e.auth)) && nextKey()) continue;
+      throw e;
+    }
+  }
+  throw lastErr || new Error('HTTP 429');
+}
+async function postJSONOnce(path, body, timeoutMs) {
   const c = new AbortController();
   const to = setTimeout(() => c.abort(), timeoutMs || 90000);
   let r;
@@ -670,7 +698,8 @@ async function callVision(system, user, images, opt) {
 /* streaming: same request, but text arrives as it is written */
 async function streamModel(system, user, images, opt, onDelta) {
   opt = opt || {};
-  const chain = [S.model].concat(TEXT_FALLBACK.filter(m => m !== S.model));
+  const first = opt.prefer || S.model;
+  const chain = [first].concat(TEXT_FALLBACK.filter(m => m !== first));
   let lastErr = null;
   for (const model of chain) {
     const parts = [{ text: user }].concat((images || []).map(b64 => ({ inline_data: { mime_type: 'image/jpeg', data: b64 } })));
@@ -696,8 +725,8 @@ async function streamModel(system, user, images, opt, onDelta) {
       const j = await r.json().catch(() => null);
       const e = apiError(r.status, j);
       lastErr = e;
-      if (e.auth) throw e;
-      if (e.notFound) continue;
+      if ((e.quota || e.auth) && nextKey()) { /* retry same model with the next key */ }
+      else if (e.auth) throw e;
       continue;
     }
     const rd = r.body.getReader();
@@ -992,7 +1021,14 @@ async function openPdf(bytes) {
   // Always hand it a fresh slice so the stored book bytes stay usable.
   const copy = new Uint8Array(bytes.byteLength);
   copy.set(bytes);
-  return await pdfjs.getDocument({ data: copy, isEvalSupported: false }).promise;
+  return await pdfjs.getDocument({
+    data: copy,
+    isEvalSupported: false,
+    cMapUrl: PDFJS_CMAPS,
+    cMapPacked: true,
+    standardFontDataUrl: PDFJS_FONTS,
+    useSystemFonts: true
+  }).promise;
 }
 async function pdfProbe(bytes) {
   const doc = await openPdf(bytes);
@@ -1023,11 +1059,15 @@ async function renderPages(bytes, from, to, onProg) {
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     await page.render({ canvasContext: ctx, canvas, viewport: vp }).promise;
-    const url = canvas.toDataURL('image/jpeg', 0.76);
-    out.push(url.slice(url.indexOf(',') + 1));
+    let url = '';
+    try { url = canvas.toDataURL('image/jpeg', 0.76); } catch (e) { url = ''; }
     page.cleanup();
+    const b64 = url && url.indexOf(',') > 0 ? url.slice(url.indexOf(',') + 1) : '';
+    if (!b64 || b64.length < 500) throw new Error('الصفحة دي مش راضية تترسم على الجهاز ده، جرّب تفتحها تاني');
+    out.push(b64);
     if (onProg) onProg(p - from + 1, total);
   }
+  try { doc.destroy(); } catch (e) { }
   return out;
 }
 async function readBook(file, onProg) {
@@ -1271,6 +1311,38 @@ function fixDeep(o) {
   return o;
 }
 
+
+/* if the model returns fewer sections than pages, finish the missing pages one request each */
+async function fillMissingPages(book, idx, data, stage, onDelta) {
+  const lesson = book.lessons[idx];
+  if (book.mode !== 'scan' || !lesson.pages) return data;
+  const from = lesson.pages[0], to = lesson.pages[1];
+  const have = new Set((data.sections || []).map(s => Number(s.page)).filter(Boolean));
+  const need = [];
+  for (let p = from; p <= to; p++) if (!have.has(p)) need.push(p);
+  if (!need.length) return data;
+  const bytes = await bookBytes(book);
+  if (!bytes) return data;
+  data.sections = data.sections || [];
+  for (const p of need) {
+    if (stage) stage('بكمّل صفحة ' + p + ' من ' + to + '…');
+    let img;
+    try { img = await renderPages(bytes, p, p); } catch (e) { continue; }
+    if (!img.length) continue;
+    const user = `دي صفحة ${p} من كتاب «${book.title}». اشرح الصفحة دي هي بس، بالتفصيل، من كلامها ومصطلحاتها.
+ارجع JSON بس:
+{"page":${p},"head":"عنوان الصفحة","body":"شرح الصفحة من ٤ لـ ٨ جمل","board":[{"say":"جملة وانت بترسم","ops":[{"k":"box","x":0.5,"y":0.3,"w":0.4,"h":0.14,"text":"اسم"},{"k":"arrow","x1":0.45,"y1":0.37,"x2":0.25,"y2":0.37}]}]}
+كل مستطيل أو دايرة لازم يكون معاه "text" جواه.`;
+    try {
+      const raw = await streamModel(teacherSystem(), user, img, { maxTokens: 1800, timeout: 90000, prefer: 'gemini-3.6-flash' }, onDelta);
+      const s = parseJSON(raw);
+      if (s && s.body) { s.page = Number(s.page) || p; data.sections.push(s); }
+    } catch (e) { console.warn('page section failed', p, e && e.message); }
+  }
+  data.sections.sort((a, b) => (Number(a.page) || 0) - (Number(b.page) || 0));
+  return data;
+}
+
 const JUNK = /نص التمرين|الخطوة الأولى في الحل|عنوان الدرس|سؤال تسأله للطالب|الإجابة اللي توضحله|نصيحة للامتحان|عنوان قصير|معناه بكلام بسيط|شرح من ٢ لـ ٤ جمل|عنوان الدرس بكلامك|مثال واحد من الحياة|اختيار ١|فكرة كبيرة ١/;
 function sanitizeLesson(d) {
   if (!d || typeof d !== 'object') return d;
@@ -1333,12 +1405,15 @@ async function explainLesson(book, idx, stage, onDelta) {
       if (stage) stage('بجهز صورة صفحة ' + i + ' من ' + n + '…');
     });
     if (stage) stage('المستر بيقرا الصفحات وبيجهز الشرح…');
+    const nPages = lesson.pages[1] - lesson.pages[0] + 1;
     const user = `دي صور ${imgs.length} صفحة من كتاب الشرح «${book.title}» (صفحات ${lesson.pages[0]} لـ ${lesson.pages[1]}).
+عدد صفحات الدرس ${nPages}، فلازم ترجع ${nPages} عناصر في "sections" بالظبط، واحدة لكل صفحة، ومفيش صفحة تتسيب. لو الصفحة فيها فقرة أو رسم، فسّرها كلها. درس من صفحة واحدة بس مرفوض. الرد القصير مرفوض.
 اقرا اللي في الصفحات دي بالعربي واشرحه للطالب زي ما المستر بيشرح. لو فيها عنوان أو تمرين أو سؤال، خده في حسبانك.${compNote}
 
 ${SCHEMA}`;
-    const raw = await streamModel(teacherSystem(), user, imgs.concat(comp.imgs), { maxTokens: 8192, timeout: 150000 }, onDelta);
+    const raw = await streamModel(teacherSystem(), user, imgs.concat(comp.imgs), { maxTokens: 8192, timeout: 150000, prefer: 'gemini-3.6-flash' }, onDelta);
     const data = sanitizeLesson(parseJSON(raw));
+    await fillMissingPages(book, idx, data, stage, onDelta);
     data._at = Date.now();
     return data;
   }
@@ -1349,7 +1424,7 @@ ${String(lesson.text || '').slice(0, 9000)}
 """${compNote}
 
 ${SCHEMA}`;
-  const raw = await streamModel(teacherSystem(), user, comp.imgs, { maxTokens: 8192, timeout: 150000 }, onDelta);
+  const raw = await streamModel(teacherSystem(), user, comp.imgs, { maxTokens: 8192, timeout: 150000, prefer: 'gemini-3.6-flash' }, onDelta);
   const data = sanitizeLesson(parseJSON(raw));
   data._at = Date.now();
   return data;
@@ -2808,7 +2883,9 @@ async function streamChat(contents, system, onDelta) {
   } finally { clearTimeout(to); }
   if (!r.ok) {
     const j = await r.json().catch(() => null);
-    throw apiError(r.status, j);
+    const e = apiError(r.status, j);
+    if ((e.quota || e.auth) && nextKey()) return streamChat(contents, system, onDelta);
+    throw e;
   }
   const rd = r.body.getReader();
   const dec = new TextDecoder();
@@ -3266,6 +3343,40 @@ function mountSecBoards(d) {
 .sec h5{font-size:15.5px}
 .sec p{font-size:15.5px;line-height:1.95}
 `; document.head.appendChild(s); })();
+
+/* ---------------- more than one key ---------------- */
+(function keysUI() {
+  try {
+    const host = document.querySelector('#view-setup');
+    if (!host || document.querySelector('#keys-extra')) return;
+    const box = document.createElement('div');
+    box.className = 'block';
+    box.innerHTML = `<h4>مفاتيح إضافية</h4>
+      <div class="read" style="font-size:13px;color:var(--muted)">مفتاح في كل سطر. لو مفتاح خلص حده اليومي، المستر بيحوّل لوحده للمفتاح اللي بعده ويكمّل.</div>
+      <textarea id="keys-extra" rows="3" dir="ltr" placeholder="AIza...&#10;AIza..." style="width:100%;margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:13px"></textarea>
+      <button class="btn sm" id="keys-save" style="margin-top:8px">احفظ المفاتيح</button>
+      <div id="keys-note" style="font-size:12px;color:var(--muted);margin-top:6px"></div>`;
+    host.appendChild(box);
+    const ta = box.querySelector('#keys-extra'), note = box.querySelector('#keys-note');
+    const show = () => {
+      const ks = (S.keys && S.keys.length) ? S.keys : (S.key ? [S.key] : []);
+      ta.value = ks.join('\n');
+      note.textContent = ks.length ? ('المحفوظ: ' + ks.length + ' مفتاح') : 'لسه مفيش مفاتيح محفوظة';
+    };
+    show();
+    box.querySelector('#keys-save').onclick = () => {
+      const ks = ta.value.split(/\n+/).map(x => x.trim()).filter(Boolean);
+      S.keys = ks;
+      if (ks.length) S.key = ks[0];
+      try {
+        localStorage.setItem('mr_keys', JSON.stringify(ks));
+        localStorage.setItem('mr_key', S.key || '');
+      } catch (e) { }
+      show();
+      toast(ks.length + ' مفتاح محفوظ');
+    };
+  } catch (e) { console.warn('keys ui', e); }
+})();
 </script>
 </body>
 </html>
