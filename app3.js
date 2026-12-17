@@ -107,7 +107,12 @@
   if (origOpen) {
     window.openPlayer = async function (idx) {
       const d = S.book && S.book.lessons[idx] && S.book.lessons[idx].data;
-      if (d && Array.isArray(d.sections)) d.sections.forEach((s, i) => { if (!s.page) s.page = i + 1; });
+      if (d && Array.isArray(d.sections)) {
+        d.sections.forEach((s, i) => { if (!s.page) s.page = i + 1; });
+        if (d.board && d.board.length && d.sections.length && !(d.sections[0].board || []).length) {
+          d.sections[0].board = d.board;
+        }
+      }
       return origOpen(idx);
     };
   }
