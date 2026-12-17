@@ -99,44 +99,22 @@
 
 
 
-  /* صفحة تجريبية مرسومة للدرس النموذجي: عنوان وفقرة ومخطط صغير */
-  function demoPageSVG(sec) {
-    const head = esc(sec.head || 'درس نموذجي');
-    const body = esc(String(sec.body || '').slice(0, 220));
-    const lines = [];
-    let cur = '';
-    for (const w of body.split(/\s+/)) { if ((cur + ' ' + w).length > 46 && cur) { lines.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; }
-    if (cur) lines.push(cur);
-    const tspans = lines.slice(0, 7).map((l, i) => '<tspan x="700" dy="' + (i ? 34 : 0) + '">' + l + '</tspan>').join('');
-    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="760" height="980" viewBox="0 0 760 980">' +
-      '<rect width="760" height="980" fill="#FFFDF8"/>' +
-      '<rect x="40" y="40" width="680" height="900" fill="#fff" stroke="#E6DCCC"/>' +
-      '<text x="700" y="120" text-anchor="end" font-family="Cairo, sans-serif" font-size="30" font-weight="700" fill="#0F6B4F" direction="rtl">' + head + '</text>' +
-      '<line x1="60" y1="145" x2="700" y2="145" stroke="#E6DCCC" stroke-width="2"/>' +
-      '<text x="700" y="200" text-anchor="end" font-family="Noto Naskh Arabic, serif" font-size="24" fill="#241f1a" direction="rtl">' + tspans + '</text>' +
-      '<circle cx="250" cy="620" r="70" fill="none" stroke="#1B1815" stroke-width="3"/>' +
-      '<text x="250" y="628" text-anchor="middle" font-family="Cairo, sans-serif" font-size="22" font-weight="700" fill="#1B1815">السوق</text>' +
-      '<line x1="330" y1="620" x2="470" y2="620" stroke="#1B1815" stroke-width="3"/>' +
-      '<rect x="470" y="585" width="150" height="70" fill="none" stroke="#1B1815" stroke-width="3"/>' +
-      '<text x="545" y="630" text-anchor="middle" font-family="Cairo, sans-serif" font-size="20" font-weight="700" fill="#1B1815">التوازن</text>' +
-      '<text x="700" y="900" text-anchor="end" font-family="Cairo, sans-serif" font-size="20" fill="#7A6F63" direction="rtl">صفحة ' + (sec.page || 1) + ' — درس نموذجي</text>' +
-      '</svg>';
-    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-  }
-
   /* صفحة الكتاب: لو مفيش ملف (الدرس النموذجي) منكسرش اللوحة */
   window.plSetPage = async function (sec) {
     const frame = document.getElementById('pl-frame');
     if (!frame) return;
+    frame.style.display = '';
     frame.innerHTML = '<div style="padding:16px;color:#6b645c;font-size:13px">بجيب صفحة ' + sec.page + '…</div>';
     try {
       const bytes = await bookBytes(S.book);
       if (!bytes) throw new Error('no file');
       const imgs = await renderPages(bytes, sec.page, sec.page);
       if (!imgs || !imgs.length) throw new Error('no page');
+      frame.style.display = '';
       frame.innerHTML = '<img src="data:image/jpeg;base64,' + imgs[0] + '" alt="صفحة ' + sec.page + '">';
     } catch (e) {
-      frame.innerHTML = '<img alt="صفحة ' + sec.page + '" src="' + demoPageSVG(sec) + '">';
+      frame.innerHTML = '';
+      frame.style.display = 'none';
     }
   };
 
@@ -216,6 +194,21 @@
   function layoutBoard(board) {
     if (!board || !board.length) return board;
     const out = board.map(st => ({ say: st.say, ops: (st.ops || []).map(o => Object.assign({}, o)) }));
+    /* 0. a box with no text adopts the label next to it: the label goes inside, not above */
+    for (const st of out) {
+      const labels = st.ops.filter(o => (o.k === 'write' || o.k === 'title') && o.text);
+      for (const box of st.ops) {
+        if ((box.k !== 'box' && box.k !== 'circle') || box.text) continue;
+        const b = rectOf(box); if (!b) continue;
+        let best = null, bd = 0.12;
+        for (const lb of labels) {
+          const d = Math.hypot((lb.x || 0) - (b.x + b.w / 2), (lb.y || 0) - (b.y + b.h / 2));
+          if (d < bd) { bd = d; best = lb; }
+        }
+        if (best) { box.text = best.text; best._drop = true; }
+      }
+      st.ops = st.ops.filter(o => !o._drop);
+    }
     /* 1. shapes sized to their own text, centre kept */
     for (const st of out) for (const o of st.ops) {
       if (!o.text) continue;
