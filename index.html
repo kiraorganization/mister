@@ -1956,6 +1956,18 @@ async function makeBook(title, text, source, extra) {
     : (scan ? splitByPages(extra.pages || 1) : splitIntoLessons(text));
   if (!lessons.length) throw new Error('مفيش حاجة تتشرح في الملف ده');
   if (!scan && words(text) < 40) throw new Error('النص قصير أوي، مفيش فيه حاجة تتشرح');
+  // one request can only teach so much: split a long lesson into parts of 8 pages
+  const capped = [];
+  lessons.forEach(l => {
+    if (!l.pages || (l.pages[1] - l.pages[0] + 1) <= 8) { capped.push(l); return; }
+    let a = l.pages[0], part = 1;
+    while (a <= l.pages[1]) {
+      const b = Math.min(l.pages[1], a + 7);
+      capped.push({ title: part === 1 ? l.title : l.title + ' — جزء ' + part, pages: [a, b], text: l.text || '' });
+      a = b + 1; part++;
+    }
+  });
+  lessons.length = 0; lessons.push.apply(lessons, capped);
   const book = {
     id: newBookId(), title, source: source || 'file', mode: extra.mode || 'text', pages: extra.pages || 0,
     at: Date.now(), lastIdx: 0, map: null,
