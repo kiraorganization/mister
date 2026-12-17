@@ -94,8 +94,14 @@
     };
   }
 
-  /* الكابشن القديم تحت الصورة مالوش لازمة */
+  /* الكابشن القديم تحت الصورة مالوش لازمة، والصورة واللوحة لازم يظبطوا في شاشة واحدة */
   const st = document.createElement('style');
-  st.textContent = '#pl-cap{display:none!important}';
+  st.textContent = [
+    '#pl-cap{display:none!important}',
+    '.pl-frame{max-height:24vh;overflow:hidden}',
+    '.pl-frame img{max-height:24vh;width:auto;max-width:100%;margin:0 auto;display:block}',
+    '#pl-canvas{width:auto;max-width:100%;max-height:calc(100vh - 250px);margin:8px auto 0;display:block}',
+    '.pl-ctl{margin-top:8px}'
+  ].join('\n');
   document.head.appendChild(st);
 })();
