@@ -318,7 +318,7 @@
     for (const st of out) for (const o of st.ops) { const b = rectOf(o); if (!b) continue;
       x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.w); y1 = Math.max(y1, b.y + b.h); }
     if (x1 <= x0 || y1 <= y0) return out;
-    const AX = 0.04, AY = 0.04, AW = 0.92, AH = 0.62;
+    const AX = 0.04, AY = 0.05, AW = 0.92, AH = 0.88;
     const bw = x1 - x0, bh = y1 - y0;
     const k = clamp(Math.min(AW / bw, AH / bh), 0.5, 3.2);
     const cx = x0 + bw / 2, cy = y0 + bh / 2;
