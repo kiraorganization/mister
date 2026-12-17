@@ -2312,9 +2312,6 @@ async function boot() {
   }
 }
 document.addEventListener('DOMContentLoaded', boot);
-</script>
-</body>
-</html>
 
 /* ============================================================
    part5 — linked books (roles), chat over the book set, Drive import
@@ -2895,6 +2892,7 @@ async function driveImport() {
 
 /* ---------------- wiring ---------------- */
 (function hookHome() {
+  try {
   const orig = window.renderHome;
   window.renderHome = async function () {
     await orig.apply(this, arguments);
@@ -2935,6 +2933,7 @@ async function driveImport() {
     S.role = 'text';
   } catch (e) { }
   setTimeout(() => { try { renderHome(); } catch (e) { } }, 0);
+  } catch (e) { console.warn('part5 init', e); }
 })();
 
 /* ============================================================
@@ -3092,6 +3091,7 @@ document.addEventListener('scroll', ev => {
 
 /* a "اقرا الكتاب" button on the book screen */
 (function hookBookReader() {
+  try {
   const orig = window.renderBook;
   if (!orig) return;
   window.renderBook = async function () {
@@ -3107,4 +3107,8 @@ document.addEventListener('scroll', ev => {
     if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(b, anchor.nextSibling);
     else host.appendChild(b);
   };
+  } catch (e) { console.warn('part6 init', e); }
 })();
+</script>
+</body>
+</html>
