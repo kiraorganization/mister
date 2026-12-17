@@ -827,7 +827,7 @@ const SCHEMA = `رجّع JSON بالمفاتيح دي بالظبط ومفيش أ
 "sections": واحدة لكل صفحة من صفحات الدرس، بالترتيب، وكل واحدة فيها "page" رقم الصفحة الحقيقية في الكتاب.
 كل section دي شرح للصفحة نفسها: اقرا اللي مكتوب فيها بالظبط، واشرحه هو، بكلماته ومصطلحاته وأمثلته. اقتبس جملة أو مصطلح من الصفحة بين علامتي تنصيص لو يساعد، وفسّره. ممنوع تلخيص الموضوع من برة الكتاب، وممنوع تقفز صفحة.
 طول الشرح يتبع الكتاب: كل صفحة ليها شرح حوالي دقيقة ونص كلام (١٥٠ لـ ٢٢٠ كلمة)، ولو الصفحة فيها فقرة طويلة أو رسم أو خريطة، فسّرها كلها. الصفحة اللي محتواها قليل (صورة أو عنوان أو صفحة تمارين) ينفع شرحها يكون أقصر، وممنوع تحشو كلام زيادة.
-"board" جوه كل section: رسمة متحركة للفكرة اللي في الصفحة دي، ومن ٥ لـ ٨ خطوات بالظبط (أقل من ٥ مرفوض، وكل خطوة ترسم حاجة واحدة جديدة). استخدم أشكال مكتوب جواها ({"k":"box","text":"..."} أو {"k":"circle","text":"..."})، وأسهم للسبب والنتيجة، وخط زمني لو الصفحة فيها تواريخ. ممنوع مستطيل أو دايرة من غير "text"، وممنوع خطوة من غير رسم جديد، وممنوع خطوتين يرَسموا نفس الحاجة.
+"board" جوه كل section: رسمة متحركة للفكرة اللي في الصفحة دي، ومن ٥ لـ ٨ خطوات بالظبط (أقل من ٥ مرفوض، وكل خطوة ترسم حاجة واحدة جديدة). جملة "say" في كل خطوة لازم تكون عربي سليم زي ما المدرس بيقولها بصوته: كلمات كاملة حقيقية، ممنوع كلمة ملزوقة في كلمة، وممنوع كلمة مخترعة، وجملة واحدة قصيرة (٨ لـ ١٤ كلمة). استخدم أشكال مكتوب جواها ({"k":"box","text":"..."} أو {"k":"circle","text":"..."})، وأسهم للسبب والنتيجة، وخط زمني لو الصفحة فيها تواريخ. ممنوع مستطيل أو دايرة من غير "text"، وممنوع خطوة من غير رسم جديد، وممنوع خطوتين يرَسموا نفس الحاجة.
 وأربع أسئلة بالظبط في quiz، وأسئلة على نفس الصفحات دي.
 "board": دي السبورة اللي بترسم عليها وانت بتشرح. الرسمة لازم تكون رسمة للمعنى اللي في الدرس، مش مستطيل فاضي.
 اختار الشكل اللي يوصّل الفكرة: خط زمني (تواريخ بالترتيب)، أو سهم من سبب لنتيجة، أو مقارنة عمودين، أو خريطة مبسطة، أو هرم/مدرج.
@@ -950,6 +950,33 @@ ${String(s.body || '').slice(0, 1400)}
   return data;
 }
 
+/* captions that a teacher would never say: glued or invented words get one rewrite call per lesson */
+const BAD_WORD = /^(وال|بال|فال|كال|لل)[\u0621-\u064A]{5,}ين$|^[\u0621-\u064A]{13,}$/;
+function garbled(say) {
+  return String(say || '').split(/\s+/).some(w => BAD_WORD.test(w.replace(/[.,،؛:!؟"']/g, '')));
+}
+async function polishCaptions(book, idx, data, stage, onDelta) {
+  if (!data || !Array.isArray(data.sections)) return data;
+  const bad = data.sections.filter(s => (s.board || []).some(st => garbled(st.say)));
+  if (!bad.length) return data;
+  const sec = bad[0];
+  const says = (sec.board || []).map(st => String(st.say || ''));
+  if (stage) stage('بصلّح كلام السبورة…');
+  const user = `دي جمل بتتقال وانت بترسم على السبورة لصفحة ${sec.page || ''} من كتاب «${book.title}»:
+${JSON.stringify(says)}
+فيها كلمة أو أكتر ملزوقة أو مش كلمة عربية سليمة. رجّع نفس عدد الجمل بنفس الترتيب، وصلّح الكلام: عربي سليم زي ما مدرس بيقوله بصوته، جملة واحدة قصيرة (٨ لـ ١٤ كلمة) لكل جملة، ونفس المعنى.
+ارجع JSON بس: {"says":["الجملة الأولى","الجملة التانية"]}`;
+  try {
+    const raw = await callText(teacherSystem(), user, { maxTokens: 900 });
+    const j = parseJSON(raw);
+    const out = (j && Array.isArray(j.says)) ? j.says : null;
+    if (out && out.length === says.length) {
+      sec.board.forEach((st, i) => { if (out[i]) st.say = fixSpacing(String(out[i])); });
+    }
+  } catch (e) { console.warn('caption polish failed', e && e.message); }
+  return data;
+}
+
 const JUNK = /نص التمرين|الخطوة الأولى في الحل|عنوان الدرس|سؤال تسأله للطالب|الإجابة اللي توضحله|نصيحة للامتحان|عنوان قصير|معناه بكلام بسيط|شرح من ٢ لـ ٤ جمل|عنوان الدرس بكلامك|مثال واحد من الحياة|اختيار ١|فكرة كبيرة ١/;
 function sanitizeLesson(d) {
   if (!d || typeof d !== 'object') return d;
@@ -1022,6 +1049,7 @@ ${SCHEMA}`;
     const data = sanitizeLesson(parseJSON(raw));
     await fillMissingPages(book, idx, data, stage, onDelta);
     await ensureBoardSteps(book, idx, data, stage, onDelta);
+    await polishCaptions(book, idx, data, stage, onDelta);
     data._at = Date.now();
     return data;
   }
@@ -1035,6 +1063,7 @@ ${SCHEMA}`;
   const raw = await streamModel(teacherSystem(), user, comp.imgs, { maxTokens: 8192, timeout: 150000 }, onDelta);
   const data = sanitizeLesson(parseJSON(raw));
   await ensureBoardSteps(book, idx, data, stage, onDelta);
+  await polishCaptions(book, idx, data, stage, onDelta);
   data._at = Date.now();
   return data;
 }
@@ -1283,22 +1312,27 @@ function lessonHTML(d, i) {
     <div class="sec" style="margin:0 0 18px">
       <h5 style="margin-bottom:4px">${esc(x.head)}${x.page ? `<span class="pchip">صفحة ${esc(String(x.page))}</span>` : ''}</h5>
       <p>${esc(x.body)}</p>
-      ${(x.board && x.board.length) ? `<canvas class="secwb" data-sec="${si}" style="width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:12px;background:#fff;margin-top:8px;cursor:pointer"></canvas>
-      <div class="secsay" id="secsay-${si}" style="font-size:13.5px;color:var(--muted);margin-top:6px;min-height:1.4em"></div>
-      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px">
+      ${(x.board && x.board.length) ? `<div class="secb" id="secb-${si}">
+      <div class="secb-top"><span class="secb-ttl">السبورة</span>
+        <button class="rd-btn secb-fsbtn" data-fs="${si}">⛶ ملء الشاشة</button></div>
+      <canvas class="secwb" data-sec="${si}"></canvas>
+      <div class="secsay" id="secsay-${si}"></div>
+      <div class="secb-ctl">
         <button class="btn sm" data-play="${si}">▶ شغّل</button>
         <button class="btn sm ghost" data-pause="${si}">⏸ وقّف</button>
         <button class="btn sm ghost" data-prev="${si}">‹ اللي فات</button>
         <button class="btn sm ghost" data-next="${si}">اللي بعده ›</button>
-        <span id="secstep-${si}" style="font-size:12px;color:#0b6b4f"></span>
+        <span id="secstep-${si}" class="secb-n"></span>
+        <button class="rd-btn secb-close" data-fsx="${si}">✕ اقفل</button>
       </div>
-      <div id="secchips-${si}" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"></div>
-      <div id="secsel-${si}" style="font-size:12px;color:#8a6d1f;margin-top:6px;min-height:1.2em">دوس على أي شكل في السبورة عشان تسأل عنه</div>
-      <div style="display:flex;gap:6px;margin-top:6px">
-        <input id="secask-${si}" placeholder="اسأل عن الخطوة أو الشكل اللي مختاره…" style="flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:14px">
+      <div id="secchips-${si}" class="secb-chips"></div>
+      <div id="secsel-${si}" class="secb-sel">دوس على أي شكل في السبورة عشان تسأل عنه</div>
+      <div class="secb-ask">
+        <input id="secask-${si}" placeholder="اسأل عن الخطوة أو الشكل اللي مختاره…">
         <button class="btn sm" id="secaskbtn-${si}">اسأل</button>
       </div>
-      <div id="secans-${si}" style="font-size:14px;line-height:1.85;margin-top:6px;color:#241f1a"></div>` : ''}
+      <div id="secans-${si}" class="secb-ans"></div>
+      </div>` : ''}
     </div>`).join('');
   const terms = (d.terms || []).map(t => `<div class="term"><b>${esc(t.t)}</b><p>${esc(t.d)}</p></div>`).join('');
   const exam = (d.exam || []).map(x => `<li>${esc(x)}</li>`).join('');
@@ -3126,6 +3160,11 @@ function mountSecBoards(d) {
     if (inp) inp.onkeydown = ev => { if (ev.key === 'Enter') secAsk(si); };
     on('#secaskbtn-' + si, () => secAsk(si));
     cv.onclick = ev => tapBoard(cv, si, ev);
+    const wrap = document.getElementById('secb-' + si);
+    const fsb = document.querySelector('[data-fs="' + si + '"]');
+    if (wrap && fsb) fsb.onclick = () => { wrap.classList.add('fs'); if (wrap.scrollIntoView) wrap.scrollIntoView({ block: 'start' }); };
+    const fsx = document.querySelector('[data-fsx="' + si + '"]');
+    if (wrap && fsx) fsx.onclick = () => { wrap.classList.remove('fs'); };
     chipsFor(si);
   });
 }
@@ -3134,6 +3173,25 @@ function mountSecBoards(d) {
 .pchip{display:inline-block;font-size:11px;font-weight:400;color:#0b6b4f;background:#e8f3ee;border-radius:999px;padding:2px 8px;margin-inline-start:8px;vertical-align:middle}
 .sec h5{font-size:15.5px}
 .sec p{font-size:15.5px;line-height:1.95}
+.secb{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;margin-top:8px}
+.secb-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.secb-ttl{font-size:12.5px;font-weight:700;color:#0b6b4f}
+.secb-fsbtn{font-size:12px;padding:6px 10px}
+.secb canvas{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer}
+.secsay{font-size:13.5px;color:var(--muted);margin-top:6px;min-height:1.4em}
+.secb-ctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.secb-n{font-size:12px;color:#0b6b4f}
+.secb-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.secb-sel{font-size:12px;color:#8a6d1f;margin-top:6px;min-height:1.2em}
+.secb-ask{display:flex;gap:6px;margin-top:6px}
+.secb-ask input{flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:14px;min-width:0}
+.secb-ans{font-size:14px;line-height:1.85;margin-top:6px;color:#241f1a}
+.secb-close{display:none}
+.secb.fs{position:fixed;inset:0;z-index:90;background:#faf9f6;border:0;border-radius:0;padding:10px 12px;margin:0;display:flex;flex-direction:column;overflow:auto}
+.secb.fs .secb-close{display:inline-block}
+.secb.fs canvas{width:auto;height:auto;max-width:100%;max-height:calc(100dvh - 250px);margin:0 auto;border:0;background:#fff}
+.secb.fs .secsay{font-size:15px;color:#241f1a;text-align:center}
+.secb.fs .secb-ctl,.secb.fs .secb-chips,.secb.fs .secb-sel,.secb.fs .secb-ask,.secb.fs .secb-ans{flex:0 0 auto}
 `; document.head.appendChild(s); })();
 
 /* ---------------- more than one key ---------------- */
