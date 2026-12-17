@@ -233,10 +233,10 @@
   const st = document.createElement('style');
   st.textContent = [
     '#pl-cap{display:none!important}',
-    '#view-play .pl-frame{max-height:56vh;overflow:hidden;margin-top:6px;border-radius:14px}',
-    '#view-play .pl-frame img{max-height:56vh;width:auto;max-width:100%;margin:0 auto;display:block}',
-    '#view-play #pl-canvas{width:auto;max-width:100%;max-height:24vh;margin:6px auto 0;display:block}',
-    '#view-play{padding-bottom:96px!important}',
+    '#view-play .pl-frame{max-height:52vh;overflow:hidden;margin-top:6px;border-radius:14px}',
+    '#view-play .pl-frame img{max-height:52vh;width:auto;max-width:100%;margin:0 auto;display:block}',
+    '#view-play #pl-canvas{width:auto;max-width:100%;max-height:22vh;margin:6px auto 0;display:block}',
+    '#view-play{padding-bottom:104px!important}',
     '#view-play .pl-ctl{position:fixed!important;left:0!important;right:0!important;bottom:0!important;z-index:80!important;margin:0!important;padding:10px 12px!important;background:rgba(255,255,255,.98)!important;border-top:1px solid #e6dccc!important;box-shadow:0 -6px 20px -12px rgba(0,0,0,.4)!important;border-radius:0!important}',
     '#view-play .pl-sel{margin-top:6px}',
     '#view-play .pl-ask{margin-top:4px}'
