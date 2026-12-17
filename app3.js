@@ -266,7 +266,7 @@
         if (o.k !== 'arrow' && o.k !== 'line' && o.k !== 'underline') return true;
         if (!shapes.length) return true;
         const near = (x, y) => shapes.some(sh => { const b = rectOf(sh); if (!b) return false;
-          return x > b.x - 0.07 && x < b.x + b.w + 0.07 && y > b.y - 0.07 && y < b.y + b.h + 0.07; });
+          return x > b.x - 0.035 && x < b.x + b.w + 0.035 && y > b.y - 0.035 && y < b.y + b.h + 0.035; });
         const x1 = o.x1 !== undefined ? o.x1 : o.x, y1 = o.y1 !== undefined ? o.y1 : o.y;
         const x2 = o.x2 !== undefined ? o.x2 : (o.x + (o.w || 0)), y2 = o.y2 !== undefined ? o.y2 : o.y;
         return near(x1, y1) || near(x2, y2);
