@@ -439,6 +439,8 @@ const TTS_MODELS = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts', 'gemini
 const TEXT_FALLBACK = ['gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-4-hydrogen'];
 const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/legacy/build/pdf.min.mjs';
 const PDFJS_W = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/legacy/build/pdf.worker.min.mjs';
+const PDFJS_CMAPS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/cmaps/';
+const PDFJS_FONTS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/standard_fonts/';
 const JSZIP = 'https://cdn.jsdelivr.net/npm/jszip@3.10.2/dist/jszip.min.js';
 
 const LS = {
@@ -993,7 +995,14 @@ async function openPdf(bytes) {
   // Always hand it a fresh slice so the stored book bytes stay usable.
   const copy = new Uint8Array(bytes.byteLength);
   copy.set(bytes);
-  return await pdfjs.getDocument({ data: copy, isEvalSupported: false }).promise;
+  return await pdfjs.getDocument({
+    data: copy,
+    isEvalSupported: false,
+    cMapUrl: PDFJS_CMAPS,
+    cMapPacked: true,
+    standardFontDataUrl: PDFJS_FONTS,
+    useSystemFonts: true
+  }).promise;
 }
 async function pdfProbe(bytes) {
   const doc = await openPdf(bytes);
@@ -1024,11 +1033,15 @@ async function renderPages(bytes, from, to, onProg) {
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     await page.render({ canvasContext: ctx, canvas, viewport: vp }).promise;
-    const url = canvas.toDataURL('image/jpeg', 0.76);
-    out.push(url.slice(url.indexOf(',') + 1));
+    let url = '';
+    try { url = canvas.toDataURL('image/jpeg', 0.76); } catch (e) { url = ''; }
     page.cleanup();
+    const b64 = url && url.indexOf(',') > 0 ? url.slice(url.indexOf(',') + 1) : '';
+    if (!b64 || b64.length < 500) throw new Error('الصفحة دي مش راضية تترسم على الجهاز ده، جرّب تفتحها تاني');
+    out.push(b64);
     if (onProg) onProg(p - from + 1, total);
   }
+  try { doc.destroy(); } catch (e) { }
   return out;
 }
 async function readBook(file, onProg) {
