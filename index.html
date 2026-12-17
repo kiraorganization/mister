@@ -1334,7 +1334,7 @@ async function fillMissingPages(book, idx, data, stage, onDelta) {
 {"page":${p},"head":"عنوان الصفحة","body":"شرح الصفحة من ٤ لـ ٨ جمل","board":[{"say":"جملة وانت بترسم","ops":[{"k":"box","x":0.5,"y":0.3,"w":0.4,"h":0.14,"text":"اسم"},{"k":"arrow","x1":0.45,"y1":0.37,"x2":0.25,"y2":0.37}]}]}
 كل مستطيل أو دايرة لازم يكون معاه "text" جواه.`;
     try {
-      const raw = await streamModel(teacherSystem(), user, img, { maxTokens: 1800, timeout: 90000, prefer: 'gemini-3.6-flash' }, onDelta);
+      const raw = await streamModel(teacherSystem(), user, img, { maxTokens: 1800, timeout: 90000 }, onDelta);
       const s = parseJSON(raw);
       if (s && s.body) { s.page = Number(s.page) || p; data.sections.push(s); }
     } catch (e) { console.warn('page section failed', p, e && e.message); }
@@ -1411,7 +1411,7 @@ async function explainLesson(book, idx, stage, onDelta) {
 اقرا اللي في الصفحات دي بالعربي واشرحه للطالب زي ما المستر بيشرح. لو فيها عنوان أو تمرين أو سؤال، خده في حسبانك.${compNote}
 
 ${SCHEMA}`;
-    const raw = await streamModel(teacherSystem(), user, imgs.concat(comp.imgs), { maxTokens: 8192, timeout: 150000, prefer: 'gemini-3.6-flash' }, onDelta);
+    const raw = await streamModel(teacherSystem(), user, imgs.concat(comp.imgs), { maxTokens: 8192, timeout: 150000 }, onDelta);
     const data = sanitizeLesson(parseJSON(raw));
     await fillMissingPages(book, idx, data, stage, onDelta);
     data._at = Date.now();
@@ -1424,7 +1424,7 @@ ${String(lesson.text || '').slice(0, 9000)}
 """${compNote}
 
 ${SCHEMA}`;
-  const raw = await streamModel(teacherSystem(), user, comp.imgs, { maxTokens: 8192, timeout: 150000, prefer: 'gemini-3.6-flash' }, onDelta);
+  const raw = await streamModel(teacherSystem(), user, comp.imgs, { maxTokens: 8192, timeout: 150000 }, onDelta);
   const data = sanitizeLesson(parseJSON(raw));
   data._at = Date.now();
   return data;
@@ -3351,9 +3351,9 @@ function mountSecBoards(d) {
     if (!host || document.querySelector('#keys-extra')) return;
     const box = document.createElement('div');
     box.className = 'block';
-    box.innerHTML = `<h4>مفاتيح إضافية</h4>
-      <div class="read" style="font-size:13px;color:var(--muted)">مفتاح في كل سطر. لو مفتاح خلص حده اليومي، المستر بيحوّل لوحده للمفتاح اللي بعده ويكمّل.</div>
-      <textarea id="keys-extra" rows="3" dir="ltr" placeholder="AIza...&#10;AIza..." style="width:100%;margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:13px"></textarea>
+    box.innerHTML = `<h4>مفتاح احتياطي (اختياري)</h4>
+      <div class="read" style="font-size:13px;color:var(--muted)">لو عندك مفتاح تاني من <b>مشروع تاني</b> في Google، حطه هنا وهيتستخدم لوحده لو الأول وقف. ملحوظة مهمة: الحد اليومي بيتحسب على المشروع مش على المفتاح، فمفتاحين من نفس المشروع ليهم نفس الحد — الزيادة الحقيقية بتيجي من الموديل الأخف ومن إن الدرس اللي اتشرح مش بيكلف طلب تاني.</div>
+      <textarea id="keys-extra" rows="3" dir="ltr" placeholder="AIza... (مشروع تاني)" style="width:100%;margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:13px"></textarea>
       <button class="btn sm" id="keys-save" style="margin-top:8px">احفظ المفاتيح</button>
       <div id="keys-note" style="font-size:12px;color:var(--muted);margin-top:6px"></div>`;
     host.appendChild(box);
@@ -3361,7 +3361,7 @@ function mountSecBoards(d) {
     const show = () => {
       const ks = (S.keys && S.keys.length) ? S.keys : (S.key ? [S.key] : []);
       ta.value = ks.join('\n');
-      note.textContent = ks.length ? ('المحفوظ: ' + ks.length + ' مفتاح') : 'لسه مفيش مفاتيح محفوظة';
+      note.textContent = ks.length ? ('المحفوظ: ' + ks.length + ' مفتاح' + (ks.length > 1 ? ' — لو من نفس المشروع مالهمش حد زيادة' : '')) : 'لسه مفيش مفاتيح محفوظة';
     };
     show();
     box.querySelector('#keys-save').onclick = () => {
