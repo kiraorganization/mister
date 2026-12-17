@@ -3144,13 +3144,12 @@ function jumpTo(n) {
 }
 
 function currentPage() {
-  const sc = $('#rd-scroll');
-  if (!sc) return 1;
-  const mid = window.innerHeight * 0.35;
-  let best = 1;
+  const H = window.innerHeight;
+  let best = 1, bestArea = -1;
   $$('#rd-pages .rd-pg').forEach(el => {
     const r = el.getBoundingClientRect();
-    if (r.top <= mid) best = Number(el.dataset.pg) || best;
+    const vis = Math.min(r.bottom, H) - Math.max(r.top, 0);
+    if (vis > bestArea) { bestArea = vis; best = Number(el.dataset.pg) || best; }
   });
   return best;
 }
