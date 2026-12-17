@@ -2528,11 +2528,11 @@ async function chatOpen() {
   chatShell();
   CH.books = [];
   const keys = (await DB.keys()).filter(k => String(k).startsWith('book:'));
-  for (const k of keys) { const b = await DB.get(k); if (b && b.id !== 'demo') CH.books.push(b); }
+  for (const k of keys) { const b = await DB.get(k); if (b) CH.books.push(b); }
   CH.books.sort((a, b) => (b.at || 0) - (a.at || 0));
   const wrap = $('#ch-files');
   if (!CH.books.length) {
-    wrap.innerHTML = '<span style="font-size:12.5px;color:var(--muted)">لسه مفيش كتب. ارفع كتاب الأول.</span>';
+    wrap.innerHTML = '<span style="font-size:12.5px;color:var(--muted)">لسه مفيش كتب على الجهاز. ارفع كتاب من الشاشة الأولى.</span>';
   } else {
     CH.books.forEach(b => { if (CH.picked[b.id] === undefined) CH.picked[b.id] = true; });
     wrap.innerHTML = CH.books.map(b =>
@@ -2721,9 +2721,7 @@ async function chatSend() {
     stage('');
   } catch (e) {
     caret.remove();
-    const msg = friendly(e);
-    bubble.textContent = msg;
-    addSys('مش عرفت أجاوب. جرّب تاني.');
+    bubble.textContent = friendly(e);
   } finally {
     CH.busy = false;
   }
@@ -3015,7 +3013,12 @@ async function readerOpen(book) {
   $('#rd-page').value = '1';
   RD.total = total;
   RD.bytes = book.mode === 'scan' ? await bookBytes(book) : null;
+  RD.missing = book.mode === 'scan' && (!RD.bytes || !RD.bytes.byteLength);
   go('reader');
+  if (RD.missing) {
+    $('#rd-pages').innerHTML = '<div class="rd-txt">ملف الكتاب نفسه مش محفوظ على الجهاز، فمش قادر أعرض الصفحات. ارفع الكتاب تاني من الشاشة الأولى وهيتفتح عادي.</div>';
+    return;
+  }
   $('#rd-zin').onclick = () => { RD.zoom = Math.min(3, RD.zoom + 0.25); applyZoom(); };
   $('#rd-zout').onclick = () => { RD.zoom = Math.max(1, RD.zoom - 0.25); applyZoom(); };
   $('#rd-page').onchange = () => {
