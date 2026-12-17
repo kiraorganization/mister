@@ -1212,9 +1212,15 @@ const SCHEMA = `رجّع JSON بالمفاتيح دي بالظبط ومفيش أ
  "note": "أي حاجة ناقصة أو غامضة في النص، أو نص فاضي"
 }
 اعمل من ٤ لـ ٧ عناصر في sections (شرح حقيقي مش تلخيص)، وأربع أسئلة بالظبط في quiz.
-"board": دي السبورة اللي بترسم عليها وانت بتشرح. اعمل من ٤ لـ ٨ خطوات بالترتيب، كل خطوة فيها "say" (جملة قصيرة بتقولها وانت بترسم) و"ops" (اللي بترسمه في الخطوة دي).
-أنواع الرسم: {"k":"title","text","x","y"} عنوان كبير، {"k":"write","text","x","y"} كتابة عادية، {"k":"arrow","x1","y1","x2","y2"} سهم، {"k":"line","x1","y1","x2","y2"} خط، {"k":"box","x","y","w","h"} مستطيل، {"k":"circle","x","y","r"} دايرة، {"k":"underline","x","y","w"} خط تحت الكلام، {"k":"sketch","points":[[x,y],...]} رسم حر.
-كل الإحداثيات من 0 لـ 1 (x من الشمال لليمين، y من فوق لتحت)، والكلام عربي قصير (٥ كلمات أو أقل في السطر).
+"board": دي السبورة اللي بترسم عليها وانت بتشرح. الرسمة لازم تكون رسمة للمعنى اللي في الدرس، مش مستطيل فاضي.
+اختار الشكل اللي يوصّل الفكرة: خط زمني (تواريخ بالترتيب)، أو سهم من سبب لنتيجة، أو مقارنة عمودين، أو خريطة مبسطة، أو هرم/مدرج.
+اعمل من ٥ لـ ٨ خطوات بالترتيب، كل خطوة فيها "say" (جملة قصيرة بتقولها وانت بترسم) و"ops" (اللي بترسمه في الخطوة دي). كل خطوة لازم ترسم حاجة جديدة باينة: شكل جديد، أو كلمة جديدة جوه شكل، أو سهم جديد بين حاجتين.
+قواعد مهمة:
+- أي مستطيل أو دايرة لازم يكون معاه "text" جواه، عشان يطلع الشكل وعليه اسمه. ممنوع مستطيل أو دايرة من غير كلام.
+- أي سهم لازم يوصّل بين حاجتين مكتوبين، أو يكون جنبه كلام.
+- "title" مرة واحدة بس في أول خطوة.
+أنواع الرسم: {"k":"title","text","x","y"} عنوان كبير، {"k":"write","text","x","y"} كتابة، {"k":"arrow","x1","y1","x2","y2"} سهم، {"k":"line","x1","y1","x2","y2"} خط، {"k":"box","x","y","w","h","text"} مستطيل مكتوب جواه، {"k":"circle","x","y","r","text"} دايرة مكتوب جواها، {"k":"underline","x","y","w"} خط تحت الكلام، {"k":"sketch","points":[[x,y],...]} رسم حر.
+كل الإحداثيات من 0 لـ 1 (x من الشمال لليمين، y من فوق لتحت)، والكلام عربي قصير (٥ كلمات أو أقل في السطر). سيب مسافة بين العناصر ومتحطش حاجة فوق حاجة.
 "ask" (اختياري): حطّه في خطوة واحدة أو اتنين على الأكثر، لما تحب تسأل الطالب سؤال تفكير وتستنى رده قبل ما تكمل. "q" السؤال، و"a" الإجابة اللي هتوضحهاله.
 "mark" (اختياري): لو الخطوة دي بتتكلم عن حتة معينة في صفحة من الكتاب، حدد "page" (رقم الصفحة داخل الدرس: 1 لأول صفحة) و"x","y","w","h" (مستطيل حوالين الجزء ده، من 0 لـ 1 في الصفحة). سيبه فاضي لو مفيش حتة محددة. "a" رقم الإجابة الصح (0 = أول اختيار).
 "exercises": دي تمارين آخر الدرس أو أسئلة التقويم الموجودة في صفحات الكتاب نفسه. انقل نصها زي ما هو، وبعدين "how" فيها الحل خطوة خطوة زي ما المستر بيحل مع الطالب (٣ لـ ٦ خطوات، كل خطوة جملة واحدة)، و"answer" الإجابة النهائية في الآخر. لو الصفحات مفيهاش تمارين، سيبها مصفوفة فاضية [].`;
@@ -2054,10 +2060,25 @@ const WB = {
     } else if (o.k === 'box') {
       c.lineWidth = 4; c.globalAlpha = Math.min(1, p * 1.4);
       c.strokeRect(X(o.x), Y(o.y), X(o.w), Y(o.h)); c.globalAlpha = 1;
+      if (o.text && p > 0.5) {
+        const size = Math.max(16, Math.min(30, (X(o.w) / Math.max(4, String(o.text).length)) * 1.7));
+        c.font = '700 ' + Math.round(size) + 'px "Noto Naskh Arabic", Cairo, sans-serif';
+        c.textAlign = 'center'; c.direction = 'rtl'; c.textBaseline = 'middle';
+        c.fillText(String(o.text).slice(0, Math.ceil(String(o.text).length * p)), X(o.x) + X(o.w) / 2, Y(o.y) + Y(o.h) / 2);
+        c.textBaseline = 'alphabetic';
+      }
     } else if (o.k === 'circle') {
       c.lineWidth = 4; c.globalAlpha = Math.min(1, p * 1.4);
-      c.beginPath(); c.arc(X(o.x), Y(o.y), (Number(o.r) || 0.1) * this.W, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.03, p));
+      const R = (Number(o.r) || 0.1) * this.W;
+      c.beginPath(); c.arc(X(o.x), Y(o.y), R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.03, p));
       c.stroke(); c.globalAlpha = 1;
+      if (o.text && p > 0.5) {
+        const size = Math.max(15, Math.min(28, (R * 1.6) / Math.max(3, String(o.text).length) * 1.8));
+        c.font = '700 ' + Math.round(size) + 'px "Noto Naskh Arabic", Cairo, sans-serif';
+        c.textAlign = 'center'; c.direction = 'rtl'; c.textBaseline = 'middle';
+        c.fillText(String(o.text).slice(0, Math.ceil(String(o.text).length * p)), X(o.x), Y(o.y));
+        c.textBaseline = 'alphabetic';
+      }
     } else if (o.k === 'underline') {
       c.lineWidth = 5; c.beginPath(); c.moveTo(X(o.x), Y(o.y)); c.lineTo(X(o.x) + X(o.w) * p, Y(o.y)); c.stroke();
     } else if (o.k === 'sketch') {
@@ -2615,6 +2636,27 @@ async function gatherEvidence(q, stage) {
     }
   }
   ev.sort((a, b) => b.s - a.s);
+  if (wide) {
+    // an exam has to span the unit, not the few pages that happen to score highest:
+    // sample pages evenly from the unit's own range (or the whole book).
+    const span = [];
+    for (const b of picked) {
+      let from = 1, to = b.mode === 'scan' ? (b.pages || 1) : Math.max(1, (b.lessons || []).length);
+      const ls = b.lessons || [];
+      const unitWord = /الوحدة الأولى|الوحدة الاولى|أول وحدة|اول وحدة|الدرس الأول|الدرس الاول/i.test(q);
+      if (unitWord && ls.length) {
+        const l0 = ls[0];
+        if (l0.pages) { from = l0.pages[0]; to = l0.pages[1]; }
+      }
+      const count = 8;
+      const step = Math.max(1, Math.floor((to - from) / Math.max(1, count - 1)));
+      for (let p = from, n = 0; p <= to && n < count; p += step, n++) {
+        if (b.mode === 'scan') span.push({ book: b, page: p, kind: 'img', s: 0 });
+        else span.push({ book: b, page: p, kind: 'txt', s: 0 });
+      }
+    }
+    if (span.length) return span.slice(0, 10);
+  }
   if (!ev.length || ev[0].s === 0) {
     const b = picked[0];
     if (b) {
