@@ -98,6 +98,32 @@
   };
 
 
+
+  /* صفحة تجريبية مرسومة للدرس النموذجي: عنوان وفقرة ومخطط صغير */
+  function demoPageSVG(sec) {
+    const head = esc(sec.head || 'درس نموذجي');
+    const body = esc(String(sec.body || '').slice(0, 220));
+    const lines = [];
+    let cur = '';
+    for (const w of body.split(/\s+/)) { if ((cur + ' ' + w).length > 46 && cur) { lines.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; }
+    if (cur) lines.push(cur);
+    const tspans = lines.slice(0, 7).map((l, i) => '<tspan x="700" dy="' + (i ? 34 : 0) + '">' + l + '</tspan>').join('');
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="760" height="980" viewBox="0 0 760 980">' +
+      '<rect width="760" height="980" fill="#FFFDF8"/>' +
+      '<rect x="40" y="40" width="680" height="900" fill="#fff" stroke="#E6DCCC"/>' +
+      '<text x="700" y="120" text-anchor="end" font-family="Cairo, sans-serif" font-size="30" font-weight="700" fill="#0F6B4F" direction="rtl">' + head + '</text>' +
+      '<line x1="60" y1="145" x2="700" y2="145" stroke="#E6DCCC" stroke-width="2"/>' +
+      '<text x="700" y="200" text-anchor="end" font-family="Noto Naskh Arabic, serif" font-size="24" fill="#241f1a" direction="rtl">' + tspans + '</text>' +
+      '<circle cx="250" cy="620" r="70" fill="none" stroke="#1B1815" stroke-width="3"/>' +
+      '<text x="250" y="628" text-anchor="middle" font-family="Cairo, sans-serif" font-size="22" font-weight="700" fill="#1B1815">السوق</text>' +
+      '<line x1="330" y1="620" x2="470" y2="620" stroke="#1B1815" stroke-width="3"/>' +
+      '<rect x="470" y="585" width="150" height="70" fill="none" stroke="#1B1815" stroke-width="3"/>' +
+      '<text x="545" y="630" text-anchor="middle" font-family="Cairo, sans-serif" font-size="20" font-weight="700" fill="#1B1815">التوازن</text>' +
+      '<text x="700" y="900" text-anchor="end" font-family="Cairo, sans-serif" font-size="20" fill="#7A6F63" direction="rtl">صفحة ' + (sec.page || 1) + ' — درس نموذجي</text>' +
+      '</svg>';
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
   /* صفحة الكتاب: لو مفيش ملف (الدرس النموذجي) منكسرش اللوحة */
   window.plSetPage = async function (sec) {
     const frame = document.getElementById('pl-frame');
@@ -110,8 +136,7 @@
       if (!imgs || !imgs.length) throw new Error('no page');
       frame.innerHTML = '<img src="data:image/jpeg;base64,' + imgs[0] + '" alt="صفحة ' + sec.page + '">';
     } catch (e) {
-      frame.innerHTML = '<div style="padding:14px 16px;color:#7a6f63;font-size:13px;text-align:center">' +
-        (sec.head ? esc(sec.head) + ' · ' : '') + 'صفحة ' + sec.page + '</div>';
+      frame.innerHTML = '<img alt="صفحة ' + sec.page + '" src="' + demoPageSVG(sec) + '">';
     }
   };
 
@@ -161,7 +186,7 @@
   if (origShow) {
     window.plShow = async function (i, local) {
       const sec = PL.secs[i];
-      if (sec && !sec.fitted) { sec.board = fitBoard(sec.board); sec.fitted = true; }
+      /* the composing layout pass further down owns the geometry */
       return origShow(i, local);
     };
   }
@@ -176,4 +201,139 @@
     '#view-play .pl-ctl{position:sticky;bottom:6px;z-index:40;margin-top:8px;background:rgba(255,255,255,.96);box-shadow:0 6px 20px -10px rgba(0,0,0,.35)}'
   ].join('\n');
   document.head.appendChild(st);
+})();
+/* ---------- layout: shapes sized to their text, labels tied, whole drawing composed ---------- */
+(function () {
+  const MEAS = document.createElement('canvas').getContext('2d');
+  const CW = 900, CH = 560;
+  const tw = (txt, size) => {
+    MEAS.font = '700 ' + size + 'px "Noto Naskh Arabic", Cairo, sans-serif';
+    return MEAS.measureText(String(txt || '')).width;
+  };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const rectOf = o => opBox(o);
+
+  function layoutBoard(board) {
+    if (!board || !board.length) return board;
+    const out = board.map(st => ({ say: st.say, ops: (st.ops || []).map(o => Object.assign({}, o)) }));
+    /* 1. shapes sized to their own text, centre kept */
+    for (const st of out) for (const o of st.ops) {
+      if (!o.text) continue;
+      const cx = (o.x || 0) + (o.w || 0) / 2, cy = (o.y || 0) + (o.h || 0) / 2;
+      if (o.k === 'box') {
+        const s = clamp(Math.round(tw(o.text, 30)), 40, 420);
+        const w = s + 44, h = 62;
+        o.w = w / CW; o.h = h / CH; o.x = cx - o.w / 2; o.y = cy - o.h / 2;
+      } else if (o.k === 'circle') {
+        const need = Math.max(tw(o.text, 28) / 2 + 24, 42);
+        o.r = need / CW;
+        o.x = cx || o.x; o.y = cy || o.y;
+      }
+    }
+    /* 2. connectors stop at the edge of any shape they would run through */
+    for (const st of out) for (const o of st.ops) {
+      if (o.k !== 'arrow' && o.k !== 'line') continue;
+      let x1 = o.x1, y1 = o.y1, x2 = o.x2, y2 = o.y2;
+      for (const other of st.ops) {
+        if (other === o || !other.text) continue;
+        const b = rectOf(other); if (!b) continue;
+        const pad = 0.012;
+        const bx0 = b.x - pad, bx1 = b.x + b.w + pad, by0 = b.y - pad, by1 = b.y + b.h + pad;
+        const inside = (x, y) => x > bx0 && x < bx1 && y > by0 && y < by1;
+        const tAt = (x, y, dx, dy) => {
+          let t = 1;
+          if (dx > 0) t = Math.min(t, (bx0 - x) / dx); else if (dx < 0) t = Math.min(t, (bx1 - x) / dx);
+          if (dy > 0) t = Math.min(t, (by0 - y) / dy); else if (dy < 0) t = Math.min(t, (by1 - y) / dy);
+          return Math.max(0, Math.min(1, t));
+        };
+        if (inside(x1, y1)) { const t = tAt(x1, y1, x2 - x1, y2 - y1); x1 += (x2 - x1) * t; y1 += (y2 - y1) * t; }
+        if (inside(x2, y2)) { const t = tAt(x2, y2, x1 - x2, y1 - y2); x2 += (x1 - x2) * t; y2 += (y1 - y2) * t; }
+        /* a connector that crosses the middle of a labelled shape is cut before it */
+        const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+        if (inside(mx, my)) {
+          const t1 = tAt(x1, y1, x2 - x1, y2 - y1);
+          const t2 = tAt(x2, y2, x1 - x2, y1 - y2);
+          if (t1 < t2) { x2 = x1 + (x2 - x1) * t1; y2 = y1 + (y2 - y1) * t1; }
+          else { x1 = x2 + (x1 - x2) * t2; y1 = y2 + (y1 - y2) * t2; }
+        }
+      }
+      o.x1 = x1; o.y1 = y1; o.x2 = x2; o.y2 = y2;
+    }
+    /* 3. a free label near a line sits just above it and gets a tie */
+    for (const st of out) {
+      const lines = st.ops.filter(o => o.k === 'arrow' || o.k === 'line' || o.k === 'underline');
+      for (const o of st.ops) {
+        if (o.k !== 'write' && o.k !== 'title') continue;
+        let best = null, bd = 0.22;
+        for (const ln of lines) {
+          const mx = (ln.x1 !== undefined ? (ln.x1 + ln.x2) / 2 : (ln.x + (ln.w || 0) / 2));
+          const my = (ln.y1 !== undefined ? (ln.y1 + ln.y2) / 2 : ln.y);
+          const d = Math.hypot((o.x || 0) - mx, (o.y || 0) - my);
+          if (d < bd) { bd = d; best = { mx: mx, my: my }; }
+        }
+        if (best) {
+          o.x = best.mx;
+          o.y = best.my - 0.045;
+          o._tie = { x: best.mx, y: best.my };
+        }
+      }
+    }
+    /* 4. compose everything, then scale the whole group as one unit */
+    let x0 = 1, y0 = 1, x1 = 0, y1 = 0;
+    for (const st of out) for (const o of st.ops) { const b = rectOf(o); if (!b) continue;
+      x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.w); y1 = Math.max(y1, b.y + b.h); }
+    if (x1 <= x0 || y1 <= y0) return out;
+    const AX = 0.04, AY = 0.04, AW = 0.92, AH = 0.62;
+    const bw = x1 - x0, bh = y1 - y0;
+    const k = clamp(Math.min(AW / bw, AH / bh), 0.5, 3.2);
+    const cx = x0 + bw / 2, cy = y0 + bh / 2;
+    const tx = (AX + AW / 2) - cx * k, ty = (AY + AH / 2) - cy * k;
+    for (const st of out) {
+      st.ops = st.ops.map(o => {
+        const n = Object.assign({}, o);
+        n._k = k;
+        if (o.k === 'box') { n.x = o.x * k + tx; n.y = o.y * k + ty; n.w = o.w * k; n.h = o.h * k; }
+        else if (o.k === 'circle') { n.x = o.x * k + tx; n.y = o.y * k + ty; n.r = o.r * k; }
+        else if (o.k === 'arrow' || o.k === 'line') { n.x1 = o.x1 * k + tx; n.y1 = o.y1 * k + ty; n.x2 = o.x2 * k + tx; n.y2 = o.y2 * k + ty; }
+        else if (o.k === 'underline') { n.x = o.x * k + tx; n.y = o.y * k + ty; n.w = o.w * k; }
+        else if (o.k === 'sketch') { n.points = (o.points || []).map(pt => [pt[0] * k + tx, pt[1] * k + ty]); }
+        else { n.x = o.x * k + tx; n.y = o.y * k + ty; }
+        if (o._tie) n._tie = { x: o._tie.x * k + tx, y: o._tie.y * k + ty };
+        return n;
+      });
+    }
+    return out;
+  }
+
+  /* text sizes follow the group scale, so a composed drawing grows as one piece */
+  const origOp = WB.op.bind(WB);
+  WB.op = function (o, p) {
+    if (o && o._tie) {
+      const c = this.ctx;
+      if (c) {
+        c.save(); c.strokeStyle = '#8a8377'; c.lineWidth = 1.5; c.globalAlpha = 0.9;
+        c.beginPath(); c.moveTo(o.x * this.W, o.y * this.H + 4); c.lineTo(o._tie.x * this.W, o._tie.y * this.H); c.stroke();
+        c.restore();
+      }
+    }
+    if (o && (o.k === 'title' || o.k === 'write') && o._k && o._k !== 1) {
+      const c = this.ctx; if (!c) return;
+      const size = Math.round((o.k === 'title' ? 46 : 30) * Math.min(o._k, 2.2));
+      c.save();
+      c.fillStyle = this.pen(); c.textAlign = 'right'; c.direction = 'rtl';
+      c.font = '700 ' + size + 'px "Noto Naskh Arabic", Cairo, sans-serif';
+      const txt = String(o.text || '');
+      c.fillText(txt.slice(0, Math.max(1, Math.ceil(txt.length * p))), (o.x || 0.9) * this.W, (o.y || 0.16) * this.H);
+      c.restore();
+      return;
+    }
+    return origOp(o, p);
+  };
+
+  const origShow2 = window.plShow;
+  window.plShow = async function (i, local) {
+    const sec = PL.secs[i];
+    if (sec && !sec.fitted) { sec.board = layoutBoard(sec.board); sec.fitted = true; }
+    return origShow2(i, local);
+  };
 })();
