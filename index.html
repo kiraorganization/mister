@@ -1,0 +1,1727 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F6B4F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>مستر — يشرحلك كتابك زي مدرّس حقيقي</title>
+<meta name="description" content="ارفع أي كتاب، والمستر يشرحهولك بالعربي كأنه قاعد جنبك، ويقرأ الشرح بصوته.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230F6B4F'/%3E%3Ctext x='50' y='68' font-size='54' text-anchor='middle' fill='%23FBF7EE' font-family='sans-serif'%3E%D9%85%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --paper:#FBF7EE; --card:#FFFFFF; --ink:#1B1815; --ink2:#3D372F; --muted:#7A6F63;
+  --line:#E6DCCC; --line2:#D8CBB6; --green:#0F6B4F; --green-d:#0A4F3A; --green-l:#E7F2ED;
+  --amber:#E8A33D; --amber-l:#FDF3E2; --red:#B3261E; --red-l:#FCEDEC;
+  --radius:16px; --shadow:0 1px 2px rgba(27,24,21,.06), 0 8px 24px -12px rgba(27,24,21,.18);
+  --ui:"Cairo",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+  --read:"Noto Naskh Arabic","Cairo",serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--paper); color:var(--ink); font-family:var(--ui);
+  font-size:16px; line-height:1.6; overscroll-behavior-y:none;
+  padding-bottom:calc(96px + env(safe-area-inset-bottom));
+}
+body.playing{padding-bottom:calc(160px + env(safe-area-inset-bottom))}
+button,input,textarea,select{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+a{color:var(--green);text-decoration:none}
+h1,h2,h3,h4{margin:0;line-height:1.35;font-weight:800}
+p{margin:0 0 .85em}
+img{max-width:100%}
+
+/* ---------- shell ---------- */
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+.topbar{
+  position:sticky;top:0;z-index:40;background:rgba(251,247,238,.92);
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--line);
+}
+.topbar .row{display:flex;align-items:center;gap:10px;height:56px}
+.brand{display:flex;align-items:center;gap:8px;font-weight:900;font-size:19px;letter-spacing:-.2px}
+.brand .dot{width:26px;height:26px;border-radius:9px;background:var(--green);color:#fff;display:grid;place-items:center;font-size:15px;font-weight:800}
+.brand small{display:block;font-size:11px;font-weight:600;color:var(--muted);letter-spacing:0}
+.spacer{flex:1}
+.iconbtn{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;border:1px solid var(--line);background:var(--card);color:var(--ink2)}
+.iconbtn:active{transform:scale(.96)}
+.iconbtn svg{width:19px;height:19px}
+
+.view{display:none;padding-top:18px}
+.view.on{display:block}
+
+/* ---------- home ---------- */
+.hero{padding:8px 0 18px}
+.hero h1{font-size:27px;font-weight:900;letter-spacing:-.5px;line-height:1.3}
+.hero h1 span{background:linear-gradient(180deg,transparent 62%,#F7D488 62%,#F7D488 92%,transparent 92%)}
+.hero p{color:var(--ink2);font-size:15.5px;margin-top:10px;max-width:38ch}
+.hero .who{display:flex;align-items:center;gap:9px;margin-bottom:14px;color:var(--muted);font-size:13px;font-weight:600}
+.hero .who i{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block}
+
+.drop{
+  background:var(--card);border:1.5px dashed var(--line2);border-radius:20px;padding:26px 18px;
+  text-align:center;box-shadow:var(--shadow);transition:border-color .15s,background .15s;
+}
+.drop.hot{border-color:var(--green);background:var(--green-l)}
+.drop .big{width:56px;height:56px;margin:0 auto 12px;border-radius:18px;background:var(--green-l);display:grid;place-items:center;color:var(--green)}
+.drop .big svg{width:26px;height:26px}
+.drop h3{font-size:17px}
+.drop p{color:var(--muted);font-size:13px;margin:6px 0 16px}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:13px 20px;border-radius:14px;font-weight:700;font-size:15.5px;
+  background:var(--green);color:#fff;box-shadow:0 6px 16px -8px rgba(15,107,79,.8);
+  transition:transform .08s,opacity .15s;
+}
+.btn:active{transform:scale(.98)}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.btn.wide{width:100%}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line2);box-shadow:none}
+.btn.soft{background:var(--green-l);color:var(--green-d);box-shadow:none}
+.btn.sm{padding:9px 14px;font-size:14px;border-radius:11px}
+.btn svg{width:18px;height:18px}
+
+.or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:12.5px;margin:18px 0}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+
+.cards{display:grid;gap:10px;margin-top:6px}
+.mini{
+  display:flex;align-items:center;gap:12px;padding:13px 14px;background:var(--card);
+  border:1px solid var(--line);border-radius:14px;text-align:right;width:100%;
+}
+.mini .ic{width:38px;height:38px;border-radius:11px;background:var(--amber-l);color:#9A6412;display:grid;place-items:center;flex:0 0 auto}
+.mini .ic svg{width:19px;height:19px}
+.mini b{display:block;font-size:14.5px;font-weight:700}
+.mini small{color:var(--muted);font-size:12.5px}
+
+/* ---------- notices ---------- */
+.note{border-radius:14px;padding:12px 14px;font-size:13.5px;line-height:1.65;display:flex;gap:10px;margin:12px 0}
+.note.warn{background:var(--amber-l);color:#6B4708;border:1px solid #F0D9AC}
+.note.err{background:var(--red-l);color:#7C1A15;border:1px solid #F2C9C6}
+.note.ok{background:var(--green-l);color:var(--green-d);border:1px solid #CBE3D8}
+.note b{font-weight:800}
+
+/* ---------- book view ---------- */
+.bookhead{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:var(--shadow)}
+.bookhead .kicker{font-size:12px;font-weight:700;color:var(--green);letter-spacing:.4px;margin-bottom:6px}
+.bookhead h2{font-size:20px;letter-spacing:-.3px}
+.bookhead .meta{display:flex;gap:14px;margin-top:10px;color:var(--muted);font-size:12.5px;font-weight:600;flex-wrap:wrap}
+.bar{height:7px;border-radius:99px;background:#EDE4D4;overflow:hidden;margin-top:14px}
+.bar>i{display:block;height:100%;background:var(--green);border-radius:99px;transition:width .4s}
+
+.lessonlist{margin-top:16px;display:grid;gap:9px}
+.lessonrow{
+  display:flex;align-items:center;gap:12px;width:100%;text-align:right;
+  background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 13px;
+}
+.lessonrow .n{
+  width:32px;height:32px;flex:0 0 auto;border-radius:10px;background:var(--paper);
+  border:1px solid var(--line);display:grid;place-items:center;font-weight:800;font-size:14px;color:var(--ink2);
+}
+.lessonrow.done .n{background:var(--green);border-color:var(--green);color:#fff}
+.lessonrow .t{flex:1;min-width:0}
+.lessonrow .t b{display:block;font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lessonrow .t small{color:var(--muted);font-size:12px}
+.lessonrow .chev{color:var(--line2)}
+
+/* ---------- lesson view ---------- */
+.lessonhead{padding:4px 0 2px}
+.lessonhead .kicker{font-size:12.5px;font-weight:700;color:var(--green);margin-bottom:8px}
+.lessonhead h2{font-size:23px;letter-spacing:-.4px;line-height:1.35}
+.listen{
+  display:flex;align-items:center;gap:12px;margin:16px 0 4px;padding:12px;
+  background:var(--green);color:#fff;border-radius:16px;box-shadow:0 10px 24px -14px rgba(15,107,79,.9);
+}
+.listen .play{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;flex:0 0 auto;color:#fff}
+.listen .play svg{width:20px;height:20px}
+.listen .lbl{flex:1;min-width:0}
+.listen .lbl b{display:block;font-size:14.5px}
+.listen .lbl small{font-size:12px;opacity:.85}
+.listen[disabled]{opacity:.6}
+.listen.busy .play svg{animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.35}}
+
+.block{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 16px 6px;margin-top:14px;box-shadow:var(--shadow)}
+.block h4{font-size:13px;font-weight:800;color:var(--green);letter-spacing:.3px;margin-bottom:10px}
+.read{font-family:var(--read);font-size:17.5px;line-height:1.95;color:var(--ink)}
+.read h5{font-family:var(--ui);font-size:15.5px;font-weight:800;margin:14px 0 6px;color:var(--ink)}
+.read p{margin:0 0 12px}
+.hook{font-family:var(--read);font-size:18px;line-height:1.9;color:var(--ink);border-right:3px solid var(--amber);padding-right:14px;margin:6px 0 4px}
+.terms{display:flex;flex-direction:column;gap:10px}
+.term{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#FEFCF8}
+.term b{display:inline-block;font-size:14px;color:var(--green-d);margin-bottom:2px}
+.term p{font-family:var(--read);font-size:16px;margin:0;line-height:1.8}
+.exam{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:8px}
+.exam li{display:flex;gap:9px;font-size:14.5px;line-height:1.7}
+.exam li::before{content:"◆";color:var(--amber);font-size:11px;line-height:1.9}
+
+.quiz{display:grid;gap:14px}
+.q{border:1px solid var(--line);border-radius:14px;padding:13px;background:#FEFCF8}
+.q .qt{font-family:var(--read);font-size:16.5px;line-height:1.8;margin-bottom:10px}
+.opt{
+  display:flex;align-items:flex-start;gap:10px;width:100%;text-align:right;
+  border:1px solid var(--line2);background:var(--card);border-radius:11px;padding:10px 12px;margin-bottom:7px;
+  font-size:14.5px;line-height:1.6;transition:background .15s,border-color .15s;
+}
+.opt .k{width:20px;height:20px;flex:0 0 auto;border-radius:50%;border:1.5px solid var(--line2);display:grid;place-items:center;font-size:11px;font-weight:800;color:var(--muted)}
+.opt.good{border-color:#9CCDB6;background:var(--green-l)}
+.opt.good .k{background:var(--green);border-color:var(--green);color:#fff}
+.opt.bad{border-color:#E9B4B0;background:var(--red-l)}
+.opt.bad .k{background:var(--red);border-color:var(--red);color:#fff}
+.why{font-size:13.5px;line-height:1.7;color:var(--ink2);background:var(--paper);border-radius:10px;padding:9px 11px;margin-top:4px}
+
+.ask{margin-top:14px}
+.askbox{display:flex;gap:8px;align-items:flex-end}
+.askbox textarea{
+  flex:1;resize:none;min-height:48px;max-height:120px;border:1px solid var(--line2);
+  border-radius:14px;padding:12px 14px;background:var(--card);font-size:15px;line-height:1.5;
+}
+.askbox textarea:focus{outline:2px solid var(--green);outline-offset:-2px}
+.chat{display:grid;gap:10px;margin-top:12px}
+.msg{max-width:92%;border-radius:14px;padding:11px 13px;font-family:var(--read);font-size:16px;line-height:1.85}
+.msg.me{justify-self:start;background:var(--green-l);color:var(--green-d);font-family:var(--ui);font-size:14.5px;font-weight:600}
+.msg.tutor{justify-self:end;background:var(--card);border:1px solid var(--line)}
+
+/* ---------- setup ---------- */
+.field{margin-bottom:14px}
+.field label{display:block;font-size:13.5px;font-weight:700;margin-bottom:6px}
+.field .hint{font-size:12.5px;color:var(--muted);margin-top:5px;line-height:1.6}
+.field input[type=text],.field input[type=password],.field select,.field textarea{
+  width:100%;border:1px solid var(--line2);border-radius:12px;padding:12px 14px;background:var(--card);font-size:15px;
+}
+.field input:focus,.field select:focus{outline:2px solid var(--green);outline-offset:-2px}
+#in-key{direction:ltr;text-align:left;letter-spacing:.5px}
+#in-model{font-size:14px}
+.seg{display:flex;gap:6px;background:#EFE7D8;padding:4px;border-radius:12px}
+.seg button{flex:1;padding:9px 6px;border-radius:9px;font-size:13.5px;font-weight:700;color:var(--ink2)}
+.seg button.on{background:var(--card);color:var(--green-d);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.steps{counter-reset:s;padding:0;margin:0;list-style:none;display:grid;gap:10px}
+.steps li{counter-increment:s;position:relative;padding-right:34px;font-size:14px;line-height:1.7}
+.steps li::before{content:counter(s);position:absolute;right:0;top:1px;width:23px;height:23px;border-radius:50%;background:var(--green-l);color:var(--green-d);display:grid;place-items:center;font-size:12px;font-weight:800}
+.voicelist{display:grid;gap:8px;max-height:320px;overflow:auto;margin-top:8px}
+.voice{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:var(--card)}
+.voice.on{border-color:var(--green);background:var(--green-l)}
+.voice .vn{flex:1;min-width:0}
+.voice .vn b{display:block;font-size:13.5px;font-weight:700}
+.voice .vn small{color:var(--muted);font-size:11.5px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- player ---------- */
+.player{
+  position:fixed;left:0;right:0;bottom:0;z-index:60;background:rgba(255,255,255,.97);
+  backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+  display:none;box-shadow:0 -8px 24px -18px rgba(0,0,0,.4);
+}
+.player.on{display:block}
+.player .prow{display:flex;align-items:center;gap:12px;max-width:760px;margin:0 auto}
+.player .pbtn{width:44px;height:44px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;flex:0 0 auto}
+.player .pbtn svg{width:20px;height:20px}
+.player .ptxt{flex:1;min-width:0}
+.player .ptxt b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player .ptxt small{font-size:11.5px;color:var(--muted)}
+.player audio{width:100%;margin-top:8px;height:34px}
+
+/* ---------- misc ---------- */
+.spin{width:18px;height:18px;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.center{text-align:center}
+.loading{padding:40px 10px;text-align:center;color:var(--muted);font-size:14px}
+.loading .spin{margin:0 auto 14px;width:26px;height:26px;border-width:3px;border-color:var(--line2);border-top-color:var(--green)}
+.toast{
+  position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--ink);color:#fff;padding:11px 16px;border-radius:12px;font-size:13.5px;font-weight:600;
+  opacity:0;pointer-events:none;transition:.25s;z-index:90;max-width:88vw;text-align:center;
+}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.foot{margin:26px 0 10px;text-align:center;color:var(--muted);font-size:12px;line-height:1.8}
+.hidden{display:none !important}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap row">
+    <button class="iconbtn hidden" id="btn-back" aria-label="رجوع">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+    </button>
+    <div class="brand"><span class="dot">م</span><span>مستر<small>يشرحلك كتابك</small></span></div>
+    <div class="spacer"></div>
+    <button class="iconbtn" id="btn-setup" aria-label="الإعدادات">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1A1.7 1.7 0 0 0 8.9 19a1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 5 8.9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H8.5A1.7 1.7 0 0 0 9.5 3V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ============ HOME ============ -->
+  <section class="view on" id="view-home">
+    <div class="hero">
+      <div class="who"><i></i> مستر خاص بيك · بيشرح بالفهم مش بالحفظ</div>
+      <h1>ارفع كتابك، <span>والمستر يشرحهولك</span> كأنه قاعد جنبك</h1>
+      <p>أي كتاب — PDF أو EPUB أو Word أو نص. بيقسّمه دروس، ويشرح كل درس بالعامية، ويقراهولك بصوته، ويسألك في الآخر.</p>
+    </div>
+
+    <div id="keybanner" class="note warn hidden">
+      <div><b>محتاج مفتاح جوجل المجاني مرة واحدة.</b> من غيره مش هيعرف يشرح. المفتاح بيتحفظ على جهازك بس.
+        <div style="margin-top:8px"><button class="btn sm" id="btn-keybanner">افتح الإعدادات</button></div>
+      </div>
+    </div>
+
+    <div class="drop" id="drop">
+      <div class="big">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7 9m5-5l5 5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+      </div>
+      <h3>ارفع الكتاب</h3>
+      <p>PDF · EPUB · DOCX · TXT — ولو الكتاب كبير شوية عادي</p>
+      <button class="btn" id="btn-pick">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        اختار ملف من الموبايل
+      </button>
+      <input type="file" id="file" accept=".pdf,.epub,.docx,.txt,application/pdf,application/epub+zip,text/plain" class="hidden">
+    </div>
+
+    <div class="or">أو</div>
+
+    <div class="cards">
+      <button class="mini" id="btn-paste">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></span>
+        <span><b>الصق نص الدرس</b><small>لو معاك النص بس، أو فصل واحد عايز تفهمه</small></span>
+      </button>
+      <button class="mini" id="btn-demo">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3l2.2 5.6L20 11l-5.8 2.4L12 19l-2.2-5.6L4 11l5.8-2.4z"/></svg></span>
+        <span><b>جرّب درس نموذجي جاهز</b><small>شوف المستر بيشرح إزاي قبل ما ترفع حاجة</small></span>
+      </button>
+    </div>
+
+    <div id="library-wrap" class="hidden">
+      <div class="or">كتبك</div>
+      <div class="cards" id="library"></div>
+    </div>
+
+    <div class="foot">
+      الشغل كله بيحصل في متصفحك. الكتاب بيتبعت لجوجل عشان تشرحه، مش بيترفع على سيرفر تاني.
+    </div>
+  </section>
+
+  <!-- ============ BOOK ============ -->
+  <section class="view" id="view-book">
+    <div class="bookhead">
+      <div class="kicker" id="bk-kicker">كتابك</div>
+      <h2 id="bk-title">—</h2>
+      <div class="meta">
+        <span id="bk-count">—</span>
+        <span id="bk-progress">—</span>
+      </div>
+      <div class="bar"><i id="bk-bar" style="width:0%"></i></div>
+      <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+        <button class="btn sm" id="btn-continue">كمّل من حيث ما وقفت</button>
+        <button class="btn sm ghost" id="btn-map">خريطة الكتاب</button>
+      </div>
+    </div>
+    <div id="mapbox" class="hidden"></div>
+    <div class="lessonlist" id="lessonlist"></div>
+  </section>
+
+  <!-- ============ LESSON ============ -->
+  <section class="view" id="view-lesson">
+    <div class="lessonhead">
+      <div class="kicker" id="ls-kicker">الدرس</div>
+      <h2 id="ls-title">—</h2>
+    </div>
+    <button class="listen" id="btn-listen">
+      <span class="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span>
+      <span class="lbl"><b id="ls-listen-lbl">خلّي المستر يشرح بصوته</b><small id="ls-listen-sub">صوت مصري طبيعي · بيتحفظ على جهازك</small></span>
+    </button>
+    <div id="ls-body"></div>
+  </section>
+
+  <!-- ============ SETUP ============ -->
+  <section class="view" id="view-setup">
+    <h2 style="font-size:22px;margin-bottom:6px">الإعدادات</h2>
+    <p style="color:var(--muted);font-size:13.5px;margin-bottom:18px">كل حاجة بتتحفظ على جهازك بس.</p>
+
+    <div class="block" style="margin-top:0">
+      <h4>مفتاح جوجل المجاني</h4>
+      <div class="field">
+        <input type="password" id="in-key" placeholder="AIza..." autocomplete="off" spellcheck="false">
+        <div class="hint" id="key-status">مفيش مفتاح محفوظ.</div>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:14px">
+        <button class="btn sm" id="btn-save-key">احفظ المفتاح</button>
+        <button class="btn sm ghost" id="btn-test-key">جرّبه</button>
+      </div>
+      <ol class="steps">
+        <li>افتح <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> وسطّح دخول بحساب جوجل.</li>
+        <li>اضغط <b>Create API key</b> واختار أي مشروع.</li>
+        <li>انسخ المفتاح (بيبدأ بـ AIza) والصقه فوق واضغط «احفظ المفتاح».</li>
+      </ol>
+      <div class="note ok" style="margin-bottom:14px">الطبقة المجانية مجانية بالكامل — مفيش فلوس ولا كارت. فيها حد للطلبات في اليوم، ولو وصلت له هتلاقي رسالة واضحة.</div>
+    </div>
+
+    <div class="block">
+      <h4>صوت المستر</h4>
+      <div class="hint" style="margin-bottom:10px">ده الصوت اللي هيقرا الشرح. جرّب كام واحد واختار اللي تحبه.</div>
+      <div style="display:flex;gap:8px;margin-bottom:6px">
+        <button class="btn sm ghost" id="btn-load-voices">هات الأصوات المصرية</button>
+        <button class="btn sm soft" id="btn-sample">سمّعني عيّنة</button>
+      </div>
+      <div class="voicelist" id="voicelist"></div>
+      <div class="hint" id="voice-status">لسه مجبناش قائمة الأصوات.</div>
+    </div>
+
+    <div class="block">
+      <h4>طريقة الشرح</h4>
+      <div class="field">
+        <label>اللغة</label>
+        <div class="seg" id="seg-dialect">
+          <button data-v="eg" class="on">عامية مصرية</button>
+          <button data-v="msa">فصحى مبسطة</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>الطول</label>
+        <div class="seg" id="seg-depth">
+          <button data-v="short">مركّز</button>
+          <button data-v="normal" class="on">عادي</button>
+          <button data-v="deep">مفصّل</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>الموديل</label>
+        <select id="in-model">
+          <option value="gemini-4-hydrogen">Gemini 4 Hydrogen — أقوى شرح (افتراضي)</option>
+          <option value="gemini-3.8-flash">Gemini 3.8 Flash — أسرع</option>
+          <option value="gemini-3.6-flash">Gemini 3.6 Flash</option>
+          <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite — أخف على الحد اليومي</option>
+        </select>
+        <div class="hint">لو الموديل مش متاح على حسابك، الموقع بيجرّب اللي بعده لوحده.</div>
+      </div>
+    </div>
+
+    <div class="block">
+      <h4>بياناتك</h4>
+      <div class="hint" style="margin-bottom:12px">المفتاح والكتب والدروس محفوظين في متصفح الموبايل بس. لو مسحت بيانات الموقع هتحتاج تلصق المفتاح تاني.</div>
+      <button class="btn sm ghost" id="btn-wipe">امسح كل الكتب من الجهاز</button>
+    </div>
+  </section>
+
+</main>
+
+<div class="player" id="player">
+  <div class="prow">
+    <button class="pbtn" id="p-toggle"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg></button>
+    <div class="ptxt"><b id="p-title">شرح المستر</b><small id="p-sub">—</small></div>
+    <button class="iconbtn" id="p-close" aria-label="إغلاق">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <audio id="p-audio" preload="none"></audio>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   مستر — موقع يشرح كتابك زي مدرّس حقيقي
+   كل الشغل في المتصفح. المفتاح والكتب محفوظين على الجهاز.
+   ============================================================ */
+
+const $  = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const API = 'https://generativelanguage.googleapis.com/v1beta';
+const TTS_MODELS = ['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts', 'gemini-2.5-flash-preview-tts'];
+const TEXT_FALLBACK = ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
+const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/legacy/build/pdf.min.mjs';
+const PDFJS_W = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/legacy/build/pdf.worker.min.mjs';
+const JSZIP = 'https://cdn.jsdelivr.net/npm/jszip@3.10.2/dist/jszip.min.js';
+
+const LS = {
+  key: 'mr_key', model: 'mr_model', voice: 'mr_voice', voiceName: 'mr_voice_name',
+  dialect: 'mr_dialect', depth: 'mr_depth', voices: 'mr_voices', lastBook: 'mr_last_book',
+  borrowedFrom: 'vs_key'
+};
+
+const S = { key: '', model: 'gemini-4-hydrogen', voice: '', voiceName: '', dialect: 'eg', depth: 'normal', book: null, idx: 0, voices: [] };
+
+/* ---------------- tiny helpers ---------------- */
+function toast(msg, ms) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), ms || 2600);
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function words(t) { return (t || '').trim().split(/\s+/).filter(Boolean).length; }
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+/* ---------------- storage ---------------- */
+const DB = (() => {
+  let p = null;
+  function open() {
+    if (!p) p = new Promise((res, rej) => {
+      const r = indexedDB.open('mister', 1);
+      r.onupgradeneeded = () => { const d = r.result; if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv'); };
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+    return p;
+  }
+  async function req(mode, fn) {
+    const db = await open();
+    return new Promise((res, rej) => {
+      const t = db.transaction('kv', mode);
+      let r;
+      try { r = fn(t.objectStore('kv')); } catch (e) { rej(e); return; }
+      t.onerror = () => rej(t.error);
+      if (r && 'onsuccess' in r) { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }
+      else t.oncomplete = () => res(r && r.result);
+    });
+  }
+  return {
+    get: k => req('readonly', st => st.get(k)),
+    set: (k, v) => req('readwrite', st => st.put(v, k)),
+    del: k => req('readwrite', st => st.delete(k)),
+    keys: () => req('readonly', st => st.getAllKeys())
+  };
+})();
+
+function loadSettings() {
+  try {
+    S.key = localStorage.getItem(LS.key) || '';
+    if (!S.key) { const b = localStorage.getItem(LS.borrowedFrom); if (b) { S.key = b; } }
+    S.model = localStorage.getItem(LS.model) || S.model;
+    S.voice = localStorage.getItem(LS.voice) || '';
+    S.voiceName = localStorage.getItem(LS.voiceName) || '';
+    S.dialect = localStorage.getItem(LS.dialect) || 'eg';
+    S.depth = localStorage.getItem(LS.depth) || 'normal';
+    S.voices = JSON.parse(localStorage.getItem(LS.voices) || '[]');
+  } catch (e) { console.warn('settings', e); }
+}
+function saveSettings() {
+  try {
+    localStorage.setItem(LS.key, S.key);
+    localStorage.setItem(LS.model, S.model);
+    localStorage.setItem(LS.voice, S.voice);
+    localStorage.setItem(LS.voiceName, S.voiceName);
+    localStorage.setItem(LS.dialect, S.dialect);
+    localStorage.setItem(LS.depth, S.depth);
+  } catch (e) { console.warn('save', e); }
+}
+
+/* ---------------- errors ---------------- */
+function apiError(status, j) {
+  const m = (j && j.error && (j.error.message || j.error.status)) || ('HTTP ' + status);
+  const e = new Error(m); e.status = status; e.raw = j;
+  e.notFound = status === 404 || /not found|unsupported|not supported|does not support/i.test(m);
+  e.quota = status === 429 || /quota|rate limit|exhausted/i.test(m);
+  e.auth = status === 401 || status === 403 || /api key|api_key|permission/i.test(m);
+  return e;
+}
+function friendly(e) {
+  if (!e) return 'حصل خطأ مش معروف.';
+  if (e.auth) return 'المفتاح مش مظبوط أو مش مفعّل. افتح الإعدادات وجرّبه تاني.';
+  if (e.quota) return 'خلص الحد المسموح للمفتاح ده دلوقتي. استنى شوية أو جرّب موديل أخف من الإعدادات.';
+  if (/Failed to fetch|NetworkError|load failed/i.test(e.message || '')) return 'النت قطع. جرّب تاني.';
+  return e.message || 'حصل خطأ.';
+}
+
+/* ---------------- model calls ---------------- */
+async function postJSON(path, body) {
+  const r = await fetch(API + path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': S.key },
+    body: JSON.stringify(body)
+  });
+  const j = await r.json().catch(() => null);
+  if (!r.ok) throw apiError(r.status, j);
+  return j;
+}
+async function getJSON(path) {
+  const r = await fetch(API + path, { headers: { 'x-goog-api-key': S.key } });
+  const j = await r.json().catch(() => null);
+  if (!r.ok) throw apiError(r.status, j);
+  return j;
+}
+function textOf(j) {
+  if (!j || typeof j !== 'object') return '';
+  if (typeof j.output_text === 'string' && j.output_text.trim()) return j.output_text.trim();
+  const parts = [];
+  const steps = j.steps || j.outputs || [];
+  if (Array.isArray(steps)) {
+    steps.forEach(st => {
+      const content = st && (st.content || st.parts);
+      if (typeof content === 'string') parts.push(content);
+      else if (Array.isArray(content)) content.forEach(c => {
+        if (!c) return;
+        if (typeof c === 'string') parts.push(c);
+        else if (typeof c.text === 'string') parts.push(c.text);
+        else if (c.type === 'text' && typeof c.data === 'string') parts.push(c.data);
+      });
+    });
+  }
+  if (parts.length) return parts.join('').trim();
+  return deepText(j, []).join('\n').trim();
+}
+function deepText(o, out) {
+  out = out || [];
+  if (!o || typeof o !== 'object') return out;
+  if (Array.isArray(o)) { o.forEach(x => deepText(x, out)); return out; }
+  if (typeof o.text === 'string' && o.text.trim()) out.push(o.text);
+  Object.keys(o).forEach(k => { if (k !== 'text') deepText(o[k], out); });
+  return out;
+}
+async function callText(system, user, opt) {
+  opt = opt || {};
+  const chain = [S.model].concat(TEXT_FALLBACK.filter(m => m !== S.model));
+  let lastErr = null;
+  for (const model of chain) {
+    const base = {
+      model,
+      input: user,
+      system_instruction: system,
+      generation_config: { max_output_tokens: opt.maxTokens || 4096 }
+    };
+    const bodies = [];
+    if (opt.schema) bodies.push(Object.assign({}, base, { response_format: { type: 'text', mime_type: 'application/json', schema: opt.schema } }));
+    bodies.push(Object.assign({}, base, { response_format: { type: 'text', mime_type: 'application/json' } }));
+    let done = false;
+    for (const body of bodies) {
+      try {
+        const j = await postJSON('/interactions', body);
+        const t = textOf(j);
+        if (t) return t;
+        lastErr = new Error('رد فاضي من الموديل');
+      } catch (e) {
+        lastErr = e;
+        if (e.auth || e.quota) throw e;
+        if (e.notFound) { done = true; break; }
+      }
+    }
+    if (done) continue;
+    // older transport, still supported by the API
+    try {
+      const j2 = await postJSON('/models/' + model + ':generateContent', {
+        systemInstruction: { parts: [{ text: system }] },
+        contents: [{ role: 'user', parts: [{ text: user }] }],
+        generationConfig: { maxOutputTokens: opt.maxTokens || 4096, responseMimeType: 'application/json' }
+      });
+      const t2 = textOf(j2);
+      if (t2) return t2;
+      lastErr = new Error('رد فاضي من الموديل');
+    } catch (e2) {
+      lastErr = e2;
+      if (e2.auth || e2.quota) throw e2;
+    }
+  }
+  throw lastErr || new Error('مفيش موديل رد');
+}
+
+async function callVision(system, user, images, opt) {
+  opt = opt || {};
+  const chain = [S.model].concat(TEXT_FALLBACK.filter(m => m !== S.model));
+  let lastErr = null;
+  for (const model of chain) {
+    try {
+      const parts = [{ text: user }].concat(images.map(b64 => ({ inline_data: { mime_type: 'image/jpeg', data: b64 } })));
+      const j = await postJSON('/models/' + model + ':generateContent', {
+        systemInstruction: { parts: [{ text: system }] },
+        contents: [{ role: 'user', parts }],
+        generationConfig: { maxOutputTokens: opt.maxTokens || 4096, responseMimeType: 'application/json' }
+      });
+      const t = textOf(j);
+      if (t) return t;
+      lastErr = new Error('رد فاضي من الموديل');
+    } catch (e) { lastErr = e; if (e.auth || e.quota) throw e; }
+    try {
+      const content = [{ type: 'text', text: user }].concat(images.map(b64 => ({ type: 'image', mime_type: 'image/jpeg', data: b64 })));
+      const j2 = await postJSON('/interactions', {
+        model,
+        system_instruction: system,
+        input: [{ type: 'user_input', content }],
+        response_format: { type: 'text', mime_type: 'application/json' },
+        generation_config: { max_output_tokens: opt.maxTokens || 4096 }
+      });
+      const t2 = textOf(j2);
+      if (t2) return t2;
+      lastErr = new Error('رد فاضي من الموديل');
+    } catch (e2) { lastErr = e2; if (e2.auth || e2.quota) throw e2; }
+  }
+  throw lastErr || new Error('مفيش موديل رد');
+}
+
+/* ---------------- audio ---------------- */
+function b64ToBytes(b64) {
+  const bin = atob(b64); const n = bin.length; const a = new Uint8Array(n);
+  for (let i = 0; i < n; i++) a[i] = bin.charCodeAt(i);
+  return a;
+}
+function findAudioB64(o) {
+  let best = '';
+  (function walk(x) {
+    if (!x || typeof x !== 'object') return;
+    if (Array.isArray(x)) { x.forEach(walk); return; }
+    Object.keys(x).forEach(k => {
+      const v = x[k];
+      if (typeof v === 'string' && v.length > 2000 && /^[A-Za-z0-9+/=\s]+$/.test(v.slice(0, 200))) {
+        if (v.length > best.length) best = v;
+      } else if (typeof v === 'object') walk(v);
+    });
+  })(o);
+  return best;
+}
+function pcmToWav(pcm, rate) {
+  rate = rate || 24000;
+  const ab = new ArrayBuffer(44 + pcm.length); const dv = new DataView(ab);
+  const w = (o, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); dv.setUint32(4, 36 + pcm.length, true); w(8, 'WAVE');
+  w(12, 'fmt '); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true);
+  dv.setUint16(22, 1, true); dv.setUint32(24, rate, true); dv.setUint32(28, rate * 2, true);
+  dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+  w(36, 'data'); dv.setUint32(40, pcm.length, true);
+  new Uint8Array(ab, 44).set(pcm);
+  return new Uint8Array(ab);
+}
+function asWav(bytes) {
+  if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46) return bytes;
+  return pcmToWav(bytes, 24000);
+}
+function concatWav(list) {
+  const pcm = [];
+  let total = 0;
+  list.forEach(b => {
+    const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    let off = 12, len = 0, start = 44;
+    while (off + 8 <= b.byteLength) {
+      const id = String.fromCharCode(b[off], b[off + 1], b[off + 2], b[off + 3]);
+      const sz = dv.getUint32(off + 4, true);
+      if (id === 'data') { len = sz; start = off + 8; break; }
+      off += 8 + sz + (sz % 2);
+    }
+    if (!len) len = b.byteLength - 44;
+    pcm.push(b.subarray(start, start + len)); total += len;
+  });
+  const all = new Uint8Array(total); let at = 0;
+  pcm.forEach(p => { all.set(p, at); at += p.length; });
+  return pcmToWav(all, 24000);
+}
+function splitSpeech(text, max) {
+  max = max || 1100;
+  const clean = String(text).replace(/\s+/g, ' ').trim();
+  if (clean.length <= max) return [clean];
+  const parts = []; let buf = '';
+  clean.split(/(?<=[.!؟?،:])\s+/).forEach(s => {
+    if ((buf + ' ' + s).trim().length > max && buf) { parts.push(buf.trim()); buf = s; }
+    else buf = (buf + ' ' + s).trim();
+  });
+  if (buf) parts.push(buf.trim());
+  return parts;
+}
+async function ttsOnce(model, text, voice, style) {
+  const body = {
+    model,
+    response_format: { type: 'audio', mime_type: 'audio/wav' },
+    generation_config: { speech_config: [{ voice }] },
+    input: [{ type: 'user_input', content: [{ type: 'text', text, annotations: [{ type: 'speech_metadata', style }] }] }]
+  };
+  let j;
+  try {
+    j = await postJSON('/interactions', body);
+  } catch (e) {
+    if (e.status === 400 && /annotation|user_input|input|content|speech_metadata/i.test(e.message || '')) {
+      j = await postJSON('/interactions', {
+        model,
+        response_format: body.response_format,
+        generation_config: body.generation_config,
+        input: text
+      });
+    } else throw e;
+  }
+  const b64 = findAudioB64(j);
+  if (!b64) throw new Error('الرد رجع من غير صوت');
+  return asWav(b64ToBytes(b64));
+}
+async function ttsClassic(text, voice) {
+  const body = {
+    contents: [{ parts: [{ text }] }],
+    generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } }
+  };
+  const j = await postJSON('/models/gemini-2.5-flash-preview-tts:generateContent', body);
+  const p = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts && j.candidates[0].content.parts[0];
+  const inline = p && (p.inlineData || p.inline_data);
+  if (!inline || !inline.data) throw new Error('الرد رجع من غير صوت');
+  return asWav(b64ToBytes(inline.data));
+}
+const TTS_STYLE = 'warm, friendly Egyptian teacher explaining to one student, natural unhurried pacing, clear and human, not robotic';
+async function speakText(text, voice) {
+  const chunks = splitSpeech(text);
+  const out = [];
+  for (let i = 0; i < chunks.length; i++) {
+    let got = null, lastErr = null;
+    for (const model of TTS_MODELS) {
+      try { got = await ttsOnce(model, chunks[i], voice, TTS_STYLE); break; }
+      catch (e) {
+        lastErr = e;
+        if (e.auth || e.quota) throw e;
+        console.warn('tts fallback', model, e.message);
+      }
+    }
+    if (!got) {
+      try { got = await ttsClassic(chunks[i], voice); }
+      catch (e) { throw lastErr || e; }
+    }
+    out.push(got);
+  }
+  return out.length === 1 ? out[0] : concatWav(out);
+}
+
+/* ---------------- file reading ---------------- */
+function loadScript(src) {
+  return new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = src; s.onload = () => res(); s.onerror = () => rej(new Error('تعذر تحميل أداة مساعدة من النت'));
+    document.head.appendChild(s);
+  });
+}
+async function loadJSZip() {
+  if (!window.JSZip) await loadScript(JSZIP);
+  return window.JSZip;
+}
+function buildLine(items) {
+  const ar = items.reduce((n, it) => n + (it.str.match(/[\u0600-\u06FF\uFB50-\uFEFF]/g) || []).length, 0);
+  const la = items.reduce((n, it) => n + (it.str.match(/[A-Za-z0-9]/g) || []).length, 0);
+  const rtl = ar >= la && ar > 0;
+  const arr = items.slice().sort((a, b) => rtl ? (b.x - a.x) : (a.x - b.x));
+  let out = '', prev = null;
+  arr.forEach(it => {
+    const s = it.str;
+    if (!s) return;
+    if (prev) {
+      const gap = rtl ? (prev.x - (it.x + (it.w || 0))) : (it.x - (prev.x + (prev.w || 0)));
+      const fs = it.h || 10;
+      if (gap > fs * 0.3 && !/\s$/.test(out) && !/^\s/.test(s)) out += ' ';
+    }
+    out += s;
+    prev = it;
+  });
+  return out;
+}
+/* بعض المتصفحات القديمة (خصوصًا على أندرويد) مش عندها الدوال الجديدة
+   اللي pdf.js بيستخدمها، فبنحطها قبل ما نحمّل المكتبة. */
+function ensureTypedArrayExtras() {
+  const U = Uint8Array.prototype;
+  if (!U.toHex) Object.defineProperty(U, 'toHex', {
+    value: function () { let s = ''; for (let i = 0; i < this.length; i++) s += (this[i] < 16 ? '0' : '') + this[i].toString(16); return s; },
+    writable: true, configurable: true
+  });
+  if (!U.toBase64) Object.defineProperty(U, 'toBase64', {
+    value: function () { let s = ''; for (let i = 0; i < this.length; i++) s += String.fromCharCode(this[i]); return btoa(s); },
+    writable: true, configurable: true
+  });
+  if (!U.setFromHex) Object.defineProperty(U, 'setFromHex', {
+    value: function (hex) { const n = Math.min(this.length, Math.floor(hex.length / 2)); for (let i = 0; i < n; i++) this[i] = parseInt(hex.substr(i * 2, 2), 16); return { read: n * 2, written: n }; },
+    writable: true, configurable: true
+  });
+  if (!U.setFromBase64) Object.defineProperty(U, 'setFromBase64', {
+    value: function (b64) { const bin = atob(b64); const n = Math.min(this.length, bin.length); for (let i = 0; i < n; i++) this[i] = bin.charCodeAt(i); return { read: b64.length, written: n }; },
+    writable: true, configurable: true
+  });
+  if (!Uint8Array.fromHex) Uint8Array.fromHex = function (hex) { const a = new Uint8Array(Math.floor(hex.length / 2)); a.setFromHex(hex); return a; };
+  if (!Uint8Array.fromBase64) Uint8Array.fromBase64 = function (b64) { const bin = atob(b64); const a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; };
+  if (!Array.prototype.at) Object.defineProperty(Array.prototype, 'at', {
+    value: function (i) { i = Math.trunc(i) || 0; if (i < 0) i += this.length; return (i < 0 || i >= this.length) ? undefined : this[i]; },
+    writable: true, configurable: true
+  });
+}
+async function pdfText(file, onProg) {
+  ensureTypedArrayExtras();
+  const pdfjs = await import(PDFJS);
+  pdfjs.GlobalWorkerOptions.workerSrc = PDFJS_W;
+  const data = new Uint8Array(await file.arrayBuffer());
+  const doc = await pdfjs.getDocument({ data, isEvalSupported: false }).promise;
+  const pages = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    const page = await doc.getPage(i);
+    const tc = await page.getTextContent();
+    const lines = [];
+    let cur = null;
+    (tc.items || []).forEach(it => {
+      if (!it.str || !it.str.trim()) return;
+      const tr = it.transform || [1, 0, 0, 1, 0, 0];
+      const x = tr[4], y = tr[5], h = Math.abs(tr[3]) || 10;
+      const item = { str: it.str, x, w: it.width || 0, h };
+      if (cur && Math.abs(cur.y - y) <= Math.max(2, h * 0.5)) cur.items.push(item);
+      else { cur = { y, items: [item] }; lines.push(cur); }
+    });
+    lines.sort((a, b) => b.y - a.y);
+    pages.push(lines.map(l => buildLine(l.items)).join('\n'));
+    page.cleanup();
+    if (onProg && (i % 5 === 0 || i === doc.numPages)) onProg(i, doc.numPages);
+  }
+  return { text: pages.join('\n\n'), pages: doc.numPages };
+}
+function tidyText(t) {
+  return String(t || '')
+    .normalize('NFKC')
+    .replace(/\u00A0/g, ' ')
+    .replace(/[\u200e\u200f\u202a-\u202e]/g, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/ +\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n');
+}
+async function epubText(file) {
+  const JSZip = await loadJSZip();
+  const zip = await JSZip.loadAsync(file);
+  const contF = zip.file('META-INF/container.xml');
+  if (!contF) throw new Error('الملف مش EPUB سليم');
+  const cont = new DOMParser().parseFromString(await contF.async('string'), 'application/xml');
+  const rf = cont.querySelector('rootfile');
+  const opfPath = rf && rf.getAttribute('full-path');
+  if (!opfPath) throw new Error('مش لاقي محتوى الكتاب');
+  const base = opfPath.includes('/') ? opfPath.slice(0, opfPath.lastIndexOf('/') + 1) : '';
+  const opf = new DOMParser().parseFromString(await zip.file(opfPath).async('string'), 'application/xml');
+  const items = {};
+  Array.from(opf.getElementsByTagName('item')).forEach(it => { items[it.getAttribute('id')] = it.getAttribute('href'); });
+  const spine = Array.from(opf.getElementsByTagName('itemref')).map(r => items[r.getAttribute('idref')]).filter(Boolean);
+  const parts = [];
+  for (const href of spine) {
+    const p = base + href;
+    const f = zip.file(p) || zip.file(decodeURIComponent(p));
+    if (!f) continue;
+    const html = await f.async('string');
+    const d = new DOMParser().parseFromString(html, 'text/html');
+    Array.from(d.querySelectorAll('script,style,nav')).forEach(n => n.remove());
+    const t = ((d.body && (d.body.textContent || '')) || '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+    if (t.length > 150) parts.push(t);
+  }
+  return { text: parts.join('\n\n'), pages: spine.length };
+}
+async function docxText(file) {
+  const JSZip = await loadJSZip();
+  const zip = await JSZip.loadAsync(file);
+  const f = zip.file('word/document.xml');
+  if (!f) throw new Error('الملف مش DOCX سليم');
+  const xml = await f.async('string');
+  const d = new DOMParser().parseFromString(xml, 'application/xml');
+  const paras = Array.from(d.getElementsByTagName('w:p')).map(p =>
+    Array.from(p.getElementsByTagName('w:t')).map(t => t.textContent).join('')
+  );
+  return { text: paras.join('\n'), pages: paras.length };
+}
+async function openPdf(bytes) {
+  const pdfjs = await import(PDFJS);
+  pdfjs.GlobalWorkerOptions.workerSrc = PDFJS_W;
+  return await pdfjs.getDocument({ data: bytes, isEvalSupported: false }).promise;
+}
+async function pdfProbe(bytes) {
+  const doc = await openPdf(bytes);
+  const n = doc.numPages;
+  let chars = 0, probe = Math.min(4, n);
+  for (let i = 1; i <= probe; i++) {
+    const page = await doc.getPage(i);
+    const tc = await page.getTextContent();
+    chars += (tc.items || []).map(it => it.str || '').join('').replace(/\s/g, '').length;
+    page.cleanup();
+  }
+  return { pages: n, charsPerPage: chars / Math.max(1, probe) };
+}
+async function renderPages(bytes, from, to, onProg) {
+  ensureTypedArrayExtras();
+  const doc = await openPdf(bytes);
+  const out = [];
+  const total = to - from + 1;
+  for (let p = from; p <= to; p++) {
+    const page = await doc.getPage(p);
+    const base = page.getViewport({ scale: 1 });
+    const scale = Math.min(2.2, 1250 / base.width);
+    const vp = page.getViewport({ scale });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(vp.width);
+    canvas.height = Math.round(vp.height);
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await page.render({ canvasContext: ctx, canvas, viewport: vp }).promise;
+    const url = canvas.toDataURL('image/jpeg', 0.82);
+    out.push(url.slice(url.indexOf(',') + 1));
+    page.cleanup();
+    if (onProg) onProg(p - from + 1, total);
+  }
+  return out;
+}
+async function readBook(file, onProg) {
+  const name = file.name || 'كتاب';
+  const low = name.toLowerCase();
+  const title = name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim() || 'كتاب';
+  if (low.endsWith('.pdf')) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const probe = await pdfProbe(bytes);
+    if (probe.charsPerPage < 60) {
+      return { title, text: '', pages: probe.pages, mode: 'scan', bytes };
+    }
+    const r = await pdfText(file, onProg);
+    return { title, text: tidyText(r.text), pages: probe.pages, mode: 'text', bytes };
+  }
+  let r;
+  if (low.endsWith('.epub')) r = await epubText(file);
+  else if (low.endsWith('.docx')) r = await docxText(file);
+  else r = { text: await file.text(), pages: 0 };
+  return { title, text: tidyText(r.text), pages: r.pages || 0, mode: 'text' };
+}
+/* ---------------- splitting into lessons ---------------- */
+function cleanTitle(t) {
+  return t.replace(/\s+/g, ' ').replace(/^[\s\-–—.:]+|[\s\-–—.:]+$/g, '').slice(0, 90);
+}
+function splitByPages(n, per) {
+  per = per || 4;
+  const out = [];
+  for (let a = 1; a <= n; a += per) {
+    const b = Math.min(n, a + per - 1);
+    out.push({ title: a === b ? ('صفحة ' + a) : ('صفحات ' + a + '–' + b), pages: [a, b], text: '' });
+  }
+  return out;
+}
+function splitIntoLessons(raw) {
+  const text = String(raw).replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  const lines = text.split('\n');
+  const headRe = /^\s*(?:الفصل|الباب|الوحدة|الدرس|المبحث|القسم|المحاضرة|chapter|unit|part|lesson|section)\b.{0,80}$/i;
+  const numRe = /^\s*(?:\d{1,3}|[IVXLC]{1,6})\s*[-–.)]?\s+\S.{2,70}$/;
+  const marks = [];
+  lines.forEach((ln, i) => {
+    const t = ln.trim();
+    if (!t || t.length > 80) return;
+    if (headRe.test(t) || (numRe.test(t) && words(t) <= 10)) marks.push({ i, t: cleanTitle(t) });
+  });
+  let cuts = null;
+  if (marks.length >= 3) {
+    const gaps = marks.slice(1).map((m, k) => m.i - marks[k].i);
+    const avg = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+    if (avg >= 8) cuts = marks;
+  }
+  const out = [];
+  if (cuts) {
+    if (cuts[0].i > 8) out.push({ title: 'المقدمة', text: lines.slice(0, cuts[0].i).join('\n') });
+    cuts.forEach((m, k) => {
+      const end = k + 1 < cuts.length ? cuts[k + 1].i : lines.length;
+      out.push({ title: m.t || ('الدرس ' + (k + 1)), text: lines.slice(m.i, end).join('\n') });
+    });
+  } else {
+    const paras = text.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+    let buf = [], w = 0, n = 1;
+    const flush = () => {
+      if (!buf.length) return;
+      const body = buf.join('\n\n');
+      const first = cleanTitle(buf[0].split(/[.؟!\n]/)[0] || '');
+      out.push({ title: (first.length > 8 ? first.slice(0, 60) : 'الجزء ' + n), text: body });
+      n++; buf = []; w = 0;
+    };
+    paras.forEach(p => {
+      buf.push(p); w += words(p);
+      if (w >= 750) flush();
+    });
+    flush();
+  }
+  const lessons = out
+    .map((l, i) => ({ title: cleanTitle(l.title) || ('الدرس ' + (i + 1)), text: l.text.trim() }))
+    .filter(l => words(l.text) >= 60);
+  if (!lessons.length) lessons.push({ title: 'الكتاب', text: text });
+  return lessons.slice(0, 120);
+}
+
+/* ---------------- prompts ---------------- */
+function teacherSystem() {
+  const lang = S.dialect === 'msa'
+    ? 'بالعربي الفصيح المبسّط (فصحى سهلة قريبة من كلام الطلبة)'
+    : 'بالعامية المصرية';
+  const depth = {
+    short: 'خلّي الشرح مركّز: أهم الأفكار بس، من غير لف ودوران',
+    normal: 'خلّي الشرح متوسط الطول: فكرة فكرة، كل واحدة متفسّرة',
+    deep: 'خلّي الشرح مفصّل: فكّك كل فكرة، واشرح ليه وإزاي، ورد على اللي ممكن يلخبط الطالب'
+  }[S.depth] || '';
+  return `انت "المستر": مدرّس خصوصي مصري شغال مع طالب واحد قاعد جنبه على نفس المكتب.
+
+شخصيتك: صبور، دافي، بتحب المادة، وبتشرح زي حد بيفهمك — مش زي حد بيقرا من كتاب.
+
+قواعد الشرح:
+- الكلام ${lang}.
+- ابدأ من اللي الطالب عارفه، وبعدين ابني عليه.
+- كل جملة لازم تضيف معلومة من النص نفسه. ممنوع كلام عام عن "أهمية الموضوع" أو "في عالم اليوم".
+- اشرح "ليه" و"إزاي"، مش "إيه" بس. لو في سبب ونتيجة، وضّحهم.
+- استخدم مثال من حياة طالب مصري في العشرينات (موبايل، مواصلات، مطبخ، مذاكرة، شغل، سوق).
+- لو النص فيه مصطلح، فكّه بكلام بسيط الأول وبعدين هات اسمه.
+- لو النص ناقص أو غامض، قول كده في "note" بصراحة.
+- ${depth}.
+- متستخدمش رموز ماركداون ولا نجوم ولا شرطات في أول السطر.
+- "narration" هو النص اللي هيتقرا بصوت عالي: كلام متصل، جمل قصيرة، من غير أقواس ولا شرطات ولا أرقام ولا رموز، من ١٥٠ لـ ٢٥٠ كلمة، بنفس روح شرحك.`;
+}
+const LESSON_SCHEMA = {
+  type: 'object',
+  properties: {
+    title: { type: 'string' },
+    hook: { type: 'string' },
+    narration: { type: 'string' },
+    sections: { type: 'array', items: { type: 'object', properties: { head: { type: 'string' }, body: { type: 'string' } }, required: ['head', 'body'] } },
+    terms: { type: 'array', items: { type: 'object', properties: { t: { type: 'string' }, d: { type: 'string' } }, required: ['t', 'd'] } },
+    example: { type: 'string' },
+    exam: { type: 'array', items: { type: 'string' } },
+    quiz: { type: 'array', items: { type: 'object', properties: { q: { type: 'string' }, opts: { type: 'array', items: { type: 'string' } }, a: { type: 'integer' }, why: { type: 'string' } }, required: ['q', 'opts', 'a', 'why'] } },
+    note: { type: 'string' }
+  },
+  required: ['title', 'hook', 'narration', 'sections', 'terms', 'example', 'exam', 'quiz', 'note']
+};
+const SCHEMA = `رجّع JSON بالمفاتيح دي بالظبط ومفيش أي كلام براها:
+{
+ "title": "عنوان الدرس بكلامك، ٦ كلمات أو أقل",
+ "hook": "سؤال أو موقف بيشد الطالب، سطرين",
+ "narration": "نص كلام المستر اللي هيتقرا بصوته",
+ "sections": [{"head": "عنوان قصير", "body": "شرح من ٢ لـ ٤ جمل"}],
+ "terms": [{"t": "المصطلح", "d": "معناه بكلام بسيط"}],
+ "example": "مثال واحد من الحياة اليومية",
+ "exam": ["نصيحة للامتحان", "نصيحة تانية"],
+ "quiz": [{"q": "سؤال", "opts": ["اختيار ١", "اختيار ٢", "اختيار ٣", "اختيار ٤"], "a": 0, "why": "ليه الإجابة دي صح"}],
+ "note": "أي حاجة ناقصة أو غامضة في النص، أو نص فاضي"
+}
+اعمل من ٣ لـ ٦ عناصر في sections، ومن ٣ لـ ٤ أسئلة في quiz. "a" رقم الإجابة الصح (0 = أول اختيار).`;
+function parseJSON(raw) {
+  let t = String(raw).trim();
+  t = t.replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a >= 0 && b > a) t = t.slice(a, b + 1);
+  try { return JSON.parse(t); }
+  catch (e) {
+    const m = t.match(/\{[\s\S]*\}/);
+    if (m) { try { return JSON.parse(m[0]); } catch (e2) { } }
+    throw new Error('رد المستر مش مفهوم، جرّب تاني');
+  }
+}
+
+/* ---------------- generation ---------------- */
+async function bookBytes(book) {
+  S.pdfs = S.pdfs || {};
+  if (S.pdfs[book.id]) return S.pdfs[book.id];
+  const b = await DB.get('pdf:' + book.id);
+  if (!b) return null;
+  const ab = new Uint8Array(await b.arrayBuffer());
+  S.pdfs[book.id] = ab;
+  return ab;
+}
+async function explainLesson(book, idx) {
+  const lesson = book.lessons[idx];
+  if (book.mode === 'scan') {
+    const bytes = await bookBytes(book);
+    if (!bytes) throw new Error('مش لاقي ملف الكتاب على الجهاز، ارفعه تاني');
+    const imgs = await renderPages(bytes, lesson.pages[0], lesson.pages[1], (i, n) => {
+      const el = $('#genprog'); if (el) el.textContent = 'بيقرا صفحة ' + i + ' من ' + n;
+    });
+    const user = `دي صور ${imgs.length} صفحة من كتاب «${book.title}» (صفحات ${lesson.pages[0]} لـ ${lesson.pages[1]}).
+اقرا اللي في الصفحات دي بالعربي واشرحه للطالب زي ما المستر بيشرح. لو فيها عنوان أو تمرين أو سؤال، خده في حسبانك.
+
+${SCHEMA}`;
+    const raw = await callVision(teacherSystem(), user, imgs, { maxTokens: 4096, schema: LESSON_SCHEMA });
+    const data = parseJSON(raw);
+    data._at = Date.now();
+    return data;
+  }
+  const user = `ده نص الدرس من كتاب «${book.title}»:
+
+"""
+${lesson.text.slice(0, 9000)}
+"""
+
+${SCHEMA}`;
+  const raw = await callText(teacherSystem(), user, { maxTokens: 4096, schema: LESSON_SCHEMA });
+  const data = parseJSON(raw);
+  data._at = Date.now();
+  return data;
+}
+async function askTeacher(book, idx, q) {
+  const lesson = book.lessons[idx];
+  const data = book.lessons[idx].data || {};
+  const sys = teacherSystem() + `
+
+دلوقتي الطالب بيسألك سؤال على الدرس اللي شرحته. جاوب في ٣ لـ ٦ جمل، بنفس أسلوبك. لو السؤال بره الدرس قول كده ووجّهه. رجّع JSON: {"answer":"..."}`;
+  const user = `نص الدرس:
+"""
+${lesson.text.slice(0, 5000)}
+"""
+
+الشرح اللي قلته: ${(data.sections || []).map(s => s.head + ': ' + s.body).join(' ').slice(0, 1500)}
+
+سؤال الطالب: ${q}`;
+  const raw = await callText(sys, user, { maxTokens: 1200 });
+  const j = parseJSON(raw);
+  return (j.answer || '').trim();
+}
+async function buildMap(book) {
+  const sys = `انت المستر. الطالب ادالك كتاب وعايز تعمل له خريطة قبل ما يذاكر. رجّع JSON:
+{"title":"اسم الكتاب زي ما فهمته","subject":"المادة في ٥ كلمات","ideas":["فكرة كبيرة ١","فكرة كبيرة ٢","فكرة كبيرة ٣","فكرة كبيرة ٤","فكرة كبيرة ٥"],"plan":[{"day":"اليوم ١","what":"ذاكر إيه"}],"advice":"نصيحة واحدة عملية"}`;
+  const outline = book.lessons.slice(0, 40).map((l, i) => (i + 1) + ') ' + l.title).join('\n');
+  const user = `الكتاب: ${book.title}
+عدد الدروس: ${book.lessons.length}
+عناوين الدروس:
+${outline}
+
+أول جزء من الكتاب:
+"""${book.lessons[0].text.slice(0, 2500)}"""`;
+  return parseJSON(await callText(sys, user, { maxTokens: 1600 }));
+}
+
+/* ---------------- demo ---------------- */
+const DEMO_TEXT = `العرض والطلب هما القوتان الأساسيتان في أي سوق. الطلب هو الكمية التي يرغب المستهلكون في شرائها عند سعر معين، والعرض هو الكمية التي يرغب المنتجون في بيعها عند سعر معين.
+عندما يرتفع السعر، تقل الكمية المطلوبة، لأن المستهلك يبحث عن بديل أرخص أو يؤجل الشراء. وفي الوقت نفسه، يرتفع العرض، لأن السعر الأعلى يشجع المنتجين على إنتاج المزيد. هذا هو قانون الطلب وقانون العرض.
+تلتقي كمية الطلب مع كمية العرض عند سعر واحد يسمى سعر التوازن. عنده لا يوجد نقص ولا فائض: كل من يريد الشراء بهذا السعر يجد ما يشتريه، وكل من يريد البيع يجد من يشتري منه.
+إذا ارتفع السعر فوق سعر التوازن ظهر فائض، ويضطر البائعون إلى تخفيض السعر. وإذا انخفض عن سعر التوازن ظهر نقص، فيبدأ المشترون في المنافسة على الكمية المتاحة فيرتفع السعر مرة أخرى.
+يتغير التوازن عندما تتغير الظروف: زيادة دخل المستهلكين ترفع الطلب، وارتفاع تكاليف الإنتاج يقلل العرض، وسعر السلع البديلة يؤثر في الاثنين.`;
+const DEMO = {
+  title: 'الطماطم غليت ليه؟',
+  hook: 'رحت السوق النهاردة ولقيت كيلو الطماطم بضعف سعره. إيه اللي حصل في البلد من غير ما حد يقولك حاجة؟',
+  narration: 'تعالى نفهم حكاية السعر من أولها. في أي سوق فيه ناس عايزة تشتري، وناس عايزة تبيع. اللي عايز يشتري ده الطلب، واللي عايز يبيع ده العرض. دلوقتي لو السعر طلع، اللي بيشتري هيقلل الكمية أو يستنى، واللي بيبيع هيزود اللي بيبيعه لأنه كسبان. فالسعر الغالي بيكبّر العرض ويصغّر الطلب. والسعر الرخيص بيعمل العكس. وفي الآخر في سعر واحد بيرضي الاتنين، بنسميه سعر التوازن. لو السعر طلع فوقه هيبقى في بضاعة كتير مش لاقية حد يشتريها، فينزل تاني. ولو نزل تحته هيبقى في بضاعة قليلة والناس هتتخانق عليها، فيطلع تاني. ده اللي حصل في الطماطم بالظبط. الحاجة اللي بيتغير فيها الطلب أو العرض بتغيّر السعر، مش العكس دايماً.',
+  sections: [
+    { head: 'الطلب والعرض: حاجة واحدة من وشين', body: 'الطلب هو اللي الناس عايزة تشتريه بسعر معين. العرض هو اللي البايعين عايزين يبيعوه بنفس السعر. الاتنين بيتحركوا عكس بعض: السعر يطلع، الطلب يقل والعرض يزيد.' },
+    { head: 'ليه السعر الغالي يقلل الطلب', body: 'مش لأن الناس بطلت تحب الطماطم. لأن الطالب بيدوّر على بديل أرخص، أو بيأجل الشراء لحد ما السعر ينزل. الحاجة اللي ليها بديل بسهولة، طلبها بيتأثر بالسعر بسرعة.' },
+    { head: 'سعر التوازن', body: 'هو السعر اللي عنده الكمية اللي عايزين يشتريها تساوي الكمية اللي عايزين يبيعوها. عنده مفيش نقص ومفيش فايض، ومحدش مضطر يتنازل.' },
+    { head: 'الفايض والنقص', body: 'السعر فوق التوازن = فايض، والبائع بينزّل السعر عشان يخلص. السعر تحت التوازن = نقص، والمشتري بيدفع أكتر عشان ياخد حاجة، فالسعر يطلع. السوق بيصحّح نفسه.' },
+    { head: 'اللي بيغيّر التوازن', body: 'دخل الناس، تكلفة الإنتاج، وأسعار البدائل. الدخل زاد؟ الطلب يزيد والسعر يطلع. تكلفة الزراعة زادت؟ العرض يقل والسعر يطلع. لاحظ إن الاتنين بيرفعوا السعر بس لأسباب مختلفة.' }
+  ],
+  terms: [
+    { t: 'الطلب', d: 'الكمية اللي الناس عايزة تشتريها عند سعر معين.' },
+    { t: 'العرض', d: 'الكمية اللي البايعين عايزين يبيعوها عند سعر معين.' },
+    { t: 'سعر التوازن', d: 'السعر اللي عنده الطلب يساوي العرض، مفيش نقص ولا فايض.' },
+    { t: 'الفائض', d: 'بضاعة أكتر من الناس اللي عايزة تشتريها، وبيحصل لما السعر يطلع فوق التوازن.' }
+  ],
+  example: 'تذاكر ماتش كبير. لو السعر رخيص، ألف واحد عايز تذكرة والاستاد فيه ٥٠٠ كرسي — نقص، والسعر يطلع. لو السعر غالي، ٣٠٠ بس هيشتروا وفاضل ٢٠٠ كرسي — فايض، والسعر ينزل. نفس الفكرة في الطماطم والموبايل والشقة.',
+  exam: [
+    'لو السؤال قال «زاد الطلب» يبقى السبب من ناحية المشتري (دخل، ذوق، سعر بديل). لو قال «قلّ العرض» يبقى من ناحية البائع (تكلفة، تكنولوجيا، عدد البايعين). متلخبطش الاتنين.',
+    'ارسم المخطط: خط نازل للطلب وخط طالع للعرض، ونقطة التقاطع هي التوازن. الرسمة بتوفر عليك نص الإجابة.',
+    'لو السؤال عن الفايض أو النقص، ابدأ من مقارنة السعر بسعر التوازن، مش من الكمية.'
+  ],
+  quiz: [
+    { q: 'السعر طلع فوق سعر التوازن. إيه اللي بيحصل في السوق؟', opts: ['نقص في البضاعة', 'فايض والبائع ينزّل السعر', 'الطلب يزيد', 'العرض يقل'], a: 1, why: 'السعر العالي بيقلل الطلب ويزود العرض، فالبضاعة تزيد عن اللي عايز يشتري، وده فايض، والبايع بينزّل السعر.' },
+    { q: 'تكلفة إنتاج الأرز زادت. إيه اللي بيتحرك الأول؟', opts: ['الطلب يزيد', 'العرض يقل', 'السعر ينزل', 'مفيش حاجة بتتغير'], a: 1, why: 'التكلفة الأعلى بتقلل ربح البايع عند نفس السعر، فبيقلل الكمية اللي بيعرضها. العرض يقل، وبعدين السعر يطلع.' },
+    { q: 'دخل الناس زاد. في سوق السلعة العادية، إيه المتوقع؟', opts: ['الطلب يقل والسعر ينزل', 'الطلب يزيد والسعر يطلع', 'العرض يزيد والسعر ينزل', 'التوازن مبيتغيرش'], a: 1, why: 'الدخل الأعلى بيخلي الناس قادرة تشتري أكتر عند نفس السعر، فالطلب يزيد، والسعر يطلع لحد توازن جديد.' }
+  ],
+  note: ''
+};
+
+/* ---------------- views ---------------- */
+const nav = { stack: ['home'] };
+function go(id, push) {
+  $$('.view').forEach(v => v.classList.toggle('on', v.id === 'view-' + id));
+  if (push !== false && nav.stack[nav.stack.length - 1] !== id) nav.stack.push(id);
+  $('#btn-back').classList.toggle('hidden', nav.stack.length <= 1);
+  window.scrollTo(0, 0);
+}
+function back() {
+  nav.stack.pop();
+  const to = nav.stack[nav.stack.length - 1] || 'home';
+  go(to, false);
+  if (to === 'home') renderHome();
+  if (to === 'book') renderBook();
+}
+
+/* ---------------- home ---------------- */
+async function renderHome() {
+  $('#keybanner').classList.toggle('hidden', !!S.key);
+  try {
+    const keys = (await DB.keys()).filter(k => String(k).startsWith('book:'));
+    const wrap = $('#library-wrap'), list = $('#library');
+    if (!keys.length) { wrap.classList.add('hidden'); return; }
+    const books = [];
+    for (const k of keys) { const b = await DB.get(k); if (b) books.push(b); }
+    books.sort((a, b) => (b.at || 0) - (a.at || 0));
+    list.innerHTML = books.map(b => {
+      const done = b.lessons.filter(l => l.done).length;
+      return `<button class="mini" data-book="${esc(b.id)}">
+        <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+        <span><b>${esc(b.title)}</b><small>${b.lessons.length} درس · خلصت ${done}</small></span></button>`;
+    }).join('');
+    wrap.classList.remove('hidden');
+    $$('#library [data-book]').forEach(el => el.onclick = async () => {
+      const b = await DB.get('book:' + el.dataset.book);
+      if (b) openBook(b);
+    });
+  } catch (e) { console.warn(e); }
+}
+
+/* ---------------- book ---------------- */
+function openBook(book) {
+  S.book = book;
+  try { localStorage.setItem(LS.lastBook, book.id); } catch (e) { }
+  renderBook();
+  go('book');
+}
+function renderBook() {
+  const b = S.book; if (!b) return;
+  const done = b.lessons.filter(l => l.done).length;
+  const total = b.lessons.length;
+  $('#bk-kicker').textContent = b.source === 'demo' ? 'درس نموذجي جاهز' : 'كتابك';
+  $('#bk-title').textContent = b.title;
+  $('#bk-count').textContent = total + ' درس';
+  $('#bk-progress').textContent = 'خلصت ' + done + ' من ' + total;
+  $('#bk-bar').style.width = Math.round(done / total * 100) + '%';
+  $('#btn-continue').textContent = done ? 'كمّل من حيث ما وقفت' : 'ابدأ من الأول';
+  $('#lessonlist').innerHTML = b.lessons.map((l, i) => `
+    <button class="lessonrow ${l.done ? 'done' : ''}" data-i="${i}">
+      <span class="n">${l.done ? '✓' : (i + 1)}</span>
+      <span class="t"><b>${esc(l.title)}</b><small>${l.data ? 'متشرح' : 'لسه'} · ${l.pages ? (l.pages[1] - l.pages[0] + 1) + ' صفحة' : words(l.text) + ' كلمة'}</small></span>
+      <span class="chev"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg></span>
+    </button>`).join('');
+  $$('#lessonlist [data-i]').forEach(el => el.onclick = () => openLesson(+el.dataset.i));
+  renderMap();
+}
+function renderMap() {
+  const b = S.book, box = $('#mapbox');
+  if (!b || !b.map) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+  const m = b.map;
+  box.classList.remove('hidden');
+  box.innerHTML = `<div class="block"><h4>خريطة الكتاب</h4>
+    <div class="read"><p><b>${esc(m.subject || '')}</b></p></div>
+    <div class="terms">${(m.ideas || []).map((x, i) => `<div class="term"><b>${i + 1}</b><p>${esc(x)}</p></div>`).join('')}</div>
+    ${(m.plan || []).length ? `<h4 style="margin-top:16px">خطة المذاكرة</h4><div class="terms">${m.plan.map(p => `<div class="term"><b>${esc(p.day)}</b><p>${esc(p.what)}</p></div>`).join('')}</div>` : ''}
+    ${m.advice ? `<div class="note ok" style="margin-top:12px">${esc(m.advice)}</div>` : ''}
+  </div>`;
+}
+
+/* ---------------- lesson ---------------- */
+function openLesson(i) {
+  S.idx = i;
+  const b = S.book, l = b.lessons[i];
+  b.lastIdx = i; persist();
+  $('#ls-kicker').textContent = 'الدرس ' + (i + 1) + ' من ' + b.lessons.length;
+  $('#ls-title').textContent = l.data && l.data.title ? l.data.title : l.title;
+  const body = $('#ls-body');
+  if (!l.data) {
+    body.innerHTML = `<div class="block" id="genbox">
+      <h4>لسه المستر ماشرحش الدرس ده</h4>
+      <div class="read"><p>${l.pages
+        ? 'هيقرا صفحات ' + l.pages[0] + ' لـ ' + l.pages[1] + ' من الكتاب (صور الصفحات زي ما هي)، ويشرحهولك بأسلوبه، ويعملك أسئلة في الآخر.'
+        : 'هيقرا نص الدرس (' + words(l.text) + ' كلمة) ويشرحهولك بأسلوبه، ويعملك أسئلة في الآخر.'}</p></div>
+      <button class="btn wide" id="btn-gen" style="margin-bottom:14px">اشرحلي الدرس ده</button>
+      ${l.text ? `<details style="margin-bottom:14px"><summary style="font-size:13px;color:var(--muted);cursor:pointer">شوف نص الدرس الأصلي</summary>
+        <div class="read" style="font-size:15px;color:var(--ink2);margin-top:10px">${esc(l.text.slice(0, 4000)).replace(/\n/g, '<br>')}</div>
+      </details>` : ''}
+    </div>`;
+    $('#btn-gen').onclick = () => generate(i);
+  } else {
+    body.innerHTML = lessonHTML(l.data, i);
+    wireLesson(i);
+  }
+  updateListenBtn();
+  go('lesson');
+}
+function lessonHTML(d, i) {
+  const secs = (d.sections || []).map(s => `<h5>${esc(s.head)}</h5><p>${esc(s.body)}</p>`).join('');
+  const terms = (d.terms || []).map(t => `<div class="term"><b>${esc(t.t)}</b><p>${esc(t.d)}</p></div>`).join('');
+  const exam = (d.exam || []).map(x => `<li>${esc(x)}</li>`).join('');
+  const quiz = (d.quiz || []).map((q, qi) => `
+    <div class="q" data-q="${qi}">
+      <div class="qt">${qi + 1}. ${esc(q.q)}</div>
+      ${(q.opts || []).map((o, oi) => `<button class="opt" data-o="${oi}"><span class="k">${'أبجد'[oi] || oi + 1}</span><span>${esc(o)}</span></button>`).join('')}
+      <div class="why hidden"></div>
+    </div>`).join('');
+  return `
+    ${d.hook ? `<div class="block"><h4>قبل ما نبدأ</h4><div class="hook">${esc(d.hook)}</div></div>` : ''}
+    <div class="block"><h4>الشرح</h4><div class="read">${secs}</div></div>
+    ${terms ? `<div class="block"><h4>مصطلحات لازم تعرفها</h4><div class="terms">${terms}</div></div>` : ''}
+    ${d.example ? `<div class="block"><h4>مثال من الدنيا</h4><div class="read"><p>${esc(d.example)}</p></div></div>` : ''}
+    ${exam ? `<div class="block"><h4>نصايح امتحان</h4><ul class="exam">${exam}</ul></div>` : ''}
+    ${quiz ? `<div class="block"><h4>اختبر نفسك</h4><div class="quiz">${quiz}</div></div>` : ''}
+    ${d.note ? `<div class="note warn"><div><b>ملاحظة على النص:</b> ${esc(d.note)}</div></div>` : ''}
+    <div class="block"><h4>اسأل المستر</h4>
+      <div class="ask">
+        <div class="chat" id="chat"></div>
+        <div class="askbox">
+          <textarea id="ask-in" rows="1" placeholder="مثال: الجزء ده لخبطني، اشرحه بطريقة تانية"></textarea>
+          <button class="btn sm" id="btn-ask">ابعت</button>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="btn soft" id="btn-done" style="flex:1">${S.book.lessons[i].done ? '✓ خلصته' : 'علّم إنك خلصت'}</button>
+      ${i + 1 < S.book.lessons.length ? '<button class="btn ghost" id="btn-next">اللي بعده</button>' : ''}
+    </div>`;
+}
+function wireLesson(i) {
+  const l = S.book.lessons[i], d = l.data;
+  $$('#ls-body .q').forEach(qEl => {
+    const qi = +qEl.dataset.q, q = d.quiz[qi];
+    const ans = Number(q.a) || 0;
+    $$('.opt', qEl).forEach(oEl => {
+      oEl.onclick = () => {
+        const oi = +oEl.dataset.o;
+        if (qEl.dataset.answered) return;
+        qEl.dataset.answered = '1';
+        $$('.opt', qEl).forEach((e, k) => {
+          if (k === ans) e.classList.add('good');
+          else if (k === oi) e.classList.add('bad');
+        });
+        const why = $('.why', qEl);
+        why.classList.remove('hidden');
+        why.innerHTML = (oi === ans ? '<b>صح. </b>' : '<b>لأ. </b>') + esc(q.why || '');
+      };
+    });
+  });
+  const askIn = $('#ask-in'), chat = $('#chat');
+  (l.chat || []).forEach(m => addMsg(chat, m.role, m.text));
+  const send = async () => {
+    const q = askIn.value.trim();
+    if (!q) return;
+    askIn.value = '';
+    addMsg(chat, 'me', q);
+    l.chat = l.chat || []; l.chat.push({ role: 'me', text: q });
+    const wait = addMsg(chat, 'tutor', 'بيفكر…');
+    try {
+      const a = await askTeacher(S.book, i, q);
+      wait.innerHTML = esc(a).replace(/\n/g, '<br>');
+      l.chat.push({ role: 'tutor', text: a });
+      persist();
+    } catch (e) {
+      wait.innerHTML = esc(friendly(e));
+    }
+  };
+  $('#btn-ask').onclick = send;
+  askIn.onkeydown = ev => { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); send(); } };
+  $('#btn-done').onclick = () => {
+    l.done = !l.done; persist();
+    $('#btn-done').textContent = l.done ? '✓ خلصته' : 'علّم إنك خلصت';
+    toast(l.done ? 'تمام، اتسجل إنك خلصت الدرس' : 'اتشال');
+  };
+  if ($('#btn-next')) $('#btn-next').onclick = () => openLesson(i + 1);
+}
+function addMsg(chat, role, text) {
+  const el = document.createElement('div');
+  el.className = 'msg ' + (role === 'me' ? 'me' : 'tutor');
+  el.textContent = text;
+  chat.appendChild(el);
+  el.scrollIntoView({ block: 'nearest' });
+  return el;
+}
+async function generate(i) {
+  const box = $('#genbox');
+  box.innerHTML = `<div class="loading"><div class="spin"></div>المستر بيقرا الدرس ويجهز الشرح…<br><small style="font-size:12px" id="genprog">ده بياخد من ١٠ لـ ٣٠ ثانية</small></div>`;
+  try {
+    const data = await explainLesson(S.book, i);
+    S.book.lessons[i].data = data;
+    S.book.lessons[i].title = data.title || S.book.lessons[i].title;
+    persist();
+    openLesson(i);
+  } catch (e) {
+    box.innerHTML = `<div class="note err"><div>${esc(friendly(e))}
+        <div style="font-size:11.5px;opacity:.75;margin-top:6px;direction:ltr;text-align:left">${esc((e && e.message) || '')}</div>
+      </div></div>
+      <button class="btn wide" id="btn-gen2" style="margin-bottom:14px">جرّب تاني</button>`;
+    $('#btn-gen2').onclick = () => generate(i);
+  }
+}
+function persist() {
+  if (!S.book) return;
+  S.book.at = Date.now();
+  DB.set('book:' + S.book.id, JSON.parse(JSON.stringify(S.book))).catch(e => console.warn(e));
+}
+
+/* ---------------- listening ---------------- */
+function updateListenBtn() {
+  const l = S.book && S.book.lessons[S.idx];
+  const btn = $('#btn-listen');
+  if (!l) return;
+  btn.disabled = !l.data;
+  $('#ls-listen-lbl').textContent = l.data ? 'خلّي المستر يشرح بصوته' : 'الشرح لسه مجهزش';
+  $('#ls-listen-sub').textContent = l.data ? 'صوت مصري · بيتحفظ على جهازك' : 'اضغط «اشرحلي الدرس» الأول';
+}
+async function listen(i) {
+  const l = S.book.lessons[i];
+  if (!l.data) return;
+  if (!S.key) { toast('محتاج المفتاح الأول'); go('setup'); return; }
+  const ck = 'audio:' + S.book.id + ':' + i;
+  const btn = $('#btn-listen');
+  try {
+    let blob = await DB.get(ck);
+    if (!(blob instanceof Blob) || !blob.size) {
+      btn.classList.add('busy');
+      $('#ls-listen-lbl').textContent = 'المستر بيتكلم…';
+      $('#ls-listen-sub').textContent = 'بنجهز الصوت، استنى شوية';
+      const script = l.data.narration || (l.data.sections || []).map(s => s.body).join(' ');
+      const bytes = await speakText(script, S.voice || 'Kore');
+      blob = new Blob([bytes], { type: 'audio/wav' });
+      await DB.set(ck, blob);
+    }
+    playBlob(blob, l.data.title || l.title);
+  } catch (e) {
+    toast(friendly(e), 4000);
+  } finally {
+    btn.classList.remove('busy');
+    updateListenBtn();
+  }
+}
+function playBlob(blob, title) {
+  if (!(blob instanceof Blob)) {
+    if (blob && blob.buffer instanceof ArrayBuffer) blob = new Blob([blob], { type: 'audio/wav' });
+    else { toast('مفيش صوت جاهز، جرّب تاني', 3000); return; }
+  }
+  if (!blob.size) { toast('الصوت رجع فاضي، جرّب تاني', 3000); return; }
+  const url = URL.createObjectURL(blob);
+  const a = $('#p-audio');
+  a.src = url;
+  $('#p-title').textContent = title || 'شرح المستر';
+  $('#p-sub').textContent = 'صوت المستر · ' + (blob.size / 1024 / 1024).toFixed(1) + ' ميجا';
+  $('#player').classList.add('on');
+  document.body.classList.add('playing');
+  a.play().catch(() => { });
+}
+function wirePlayer() {
+  const a = $('#p-audio');
+  const icon = playing => playing
+    ? '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>'
+    : '<path d="M8 5v14l11-7z"/>';
+  $('#p-toggle').onclick = () => { if (a.paused) a.play(); else a.pause(); };
+  a.onplay = () => { $('#p-toggle').innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor">${icon(true)}</svg>`; };
+  a.onpause = () => { $('#p-toggle').innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor">${icon(false)}</svg>`; };
+  a.onended = () => { $('#p-toggle').innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor">${icon(false)}</svg>`; };
+  $('#p-close').onclick = () => { a.pause(); $('#player').classList.remove('on'); document.body.classList.remove('playing'); };
+}
+
+/* ---------------- making a book ---------------- */
+function newBookId() { return 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+async function makeBook(title, text, source, extra) {
+  extra = extra || {};
+  const scan = extra.mode === 'scan';
+  const lessons = scan ? splitByPages(extra.pages || 1) : splitIntoLessons(text);
+  if (!lessons.length) throw new Error('مفيش حاجة تتشرح في الملف ده');
+  if (!scan && words(text) < 40) throw new Error('النص قصير أوي، مفيش فيه حاجة تتشرح');
+  const book = {
+    id: newBookId(), title, source: source || 'file', mode: extra.mode || 'text', pages: extra.pages || 0,
+    at: Date.now(), lastIdx: 0, map: null,
+    lessons: lessons.map(l => ({ title: l.title, text: l.text || '', pages: l.pages || null, data: null, done: false }))
+  };
+  await DB.set('book:' + book.id, JSON.parse(JSON.stringify(book)));
+  if (extra.bytes) {
+    S.pdfs = S.pdfs || {};
+    S.pdfs[book.id] = extra.bytes;
+    try { await DB.set('pdf:' + book.id, new Blob([extra.bytes], { type: 'application/pdf' })); }
+    catch (e) { console.warn('pdf store failed', e); }
+  }
+  return book;
+}
+async function handleFile(file) {
+  const drop = $('#drop');
+  const old = drop.innerHTML;
+  drop.innerHTML = `<div class="loading"><div class="spin"></div>بقرا «${esc(file.name)}»…<br><small style="font-size:12px" id="prog">استنى</small></div>`;
+  try {
+    const r = await readBook(file, (i, n) => { const p = $('#prog'); if (p) p.textContent = 'صفحة ' + i + ' من ' + n; });
+    if (r.mode !== 'scan' && words(r.text) < 120) throw new Error('مفيش نص مقروء في الملف ده.');
+    const book = await makeBook(r.title, r.text, 'file', { mode: r.mode, pages: r.pages, bytes: r.bytes });
+    openBook(book);
+    toast(book.lessons.length + ' درس جاهزين');
+  } catch (e) {
+    console.error(e);
+    drop.innerHTML = old;
+    wireHome();
+    toast(friendly(e), 5000);
+  }
+}
+async function handlePaste() {
+  const txt = $('#paste-text').value.trim();
+  if (words(txt) < 40) { toast('النص قصير، اكتب شوية أكتر'); return; }
+  const first = txt.split(/[.\n؟]/)[0].trim();
+  const book = await makeBook(first.slice(0, 50) || 'النص', txt, 'paste');
+  openBook(book);
+}
+function openDemo() {
+  const book = {
+    id: 'demo', title: 'درس نموذجي: العرض والطلب', source: 'demo', at: Date.now(), lastIdx: 0,
+    lessons: [{ title: DEMO.title, text: DEMO_TEXT, data: DEMO, done: false }], map: null
+  };
+  openBook(book);
+}
+
+/* ---------------- setup ---------------- */
+const PREBUILT = [
+  { id: 'Kore', name: 'Kore — هادي وواضح', desc: 'صوت أنثوي هادي' },
+  { id: 'Orus', name: 'Orus — حازم', desc: 'صوت رجالي حازم' },
+  { id: 'Puck', name: 'Puck — شبابي', desc: 'صوت شبابي مفعم' },
+  { id: 'Charon', name: 'Charon — عميق', desc: 'صوت رجالي عميق هادي' },
+  { id: 'Sulafat', name: 'Sulafat — دافي', desc: 'صوت دافي' },
+  { id: 'Achird', name: 'Achird — ودود', desc: 'صوت ودود' },
+  { id: 'Sadaltager', name: 'Sadaltager — معلّم', desc: 'صوت بيعرف يشرح' },
+  { id: 'Algenib', name: 'Algenib — خشن شوية', desc: 'صوت فيه بحة' }
+];
+function renderSetup() {
+  $('#in-key').value = S.key ? '••••••••••••' + S.key.slice(-4) : '';
+  $('#key-status').textContent = S.key ? 'في مفتاح محفوظ على الجهاز (' + S.key.slice(-4) + ').' : 'مفيش مفتاح محفوظ.';
+  $('#in-model').value = S.model;
+  $$('#seg-dialect button').forEach(b => b.classList.toggle('on', b.dataset.v === S.dialect));
+  $$('#seg-depth button').forEach(b => b.classList.toggle('on', b.dataset.v === S.depth));
+  renderVoices();
+}
+function renderVoices() {
+  const box = $('#voicelist');
+  if (!S.voices.length) { box.innerHTML = ''; return; }
+  box.innerHTML = S.voices.map(v => `
+    <div class="voice ${v.id === S.voice ? 'on' : ''}" data-v="${esc(v.id)}">
+      <div class="vn"><b>${esc(v.name || v.id)}</b><small>${esc(v.desc || v.id)}</small></div>
+      <button class="btn sm ghost" data-sample="${esc(v.id)}">عيّنة</button>
+    </div>`).join('');
+  $$('#voicelist [data-v]').forEach(el => el.onclick = ev => {
+    if (ev.target.dataset.sample) return;
+    S.voice = el.dataset.v;
+    const v = S.voices.find(x => x.id === S.voice);
+    S.voiceName = v ? (v.name || v.id) : S.voice;
+    saveSettings(); renderVoices();
+    toast('الصوت اتغير لـ ' + S.voiceName);
+  });
+  $$('#voicelist [data-sample]').forEach(el => el.onclick = async ev => {
+    ev.stopPropagation();
+    const id = el.dataset.sample;
+    el.textContent = '…';
+    try {
+      const bytes = await speakText('أهلاً بيك. أنا المستر، وهشرحلك كتابك خطوة خطوة.', id);
+      playBlob(new Blob([bytes], { type: 'audio/wav' }), 'عيّنة صوت');
+    } catch (e) { toast(friendly(e), 4000); }
+    el.textContent = 'عيّنة';
+  });
+}
+async function loadVoices() {
+  if (!S.key) { toast('حط المفتاح الأول'); return; }
+  const st = $('#voice-status');
+  st.textContent = 'بجيب الأصوات…';
+  try {
+    let all = [];
+    let pageToken = '';
+    for (let p = 0; p < 3; p++) {
+      const q = '/voices?page_size=200&language_code=ar-EG' + (pageToken ? '&page_token=' + encodeURIComponent(pageToken) : '');
+      const j = await getJSON(q);
+      const arr = j.voices || j.items || [];
+      all = all.concat(arr);
+      pageToken = j.next_page_token || j.nextPageToken || '';
+      if (!pageToken || !arr.length) break;
+    }
+    let list = all.map(v => ({
+      id: v.id || v.name || v.voice || '',
+      name: v.display_name || v.displayName || v.name || v.id || '',
+      desc: [v.description, v.accent, v.gender, v.persona].filter(Boolean).join(' · ')
+    })).filter(v => v.id);
+    if (!list.length) {
+      list = PREBUILT;
+      st.textContent = 'مكتبة الأصوات الموسعة مش متاحة للمفتاح ده، دي الأصوات الأساسية.';
+    } else {
+      st.textContent = 'لقيت ' + list.length + ' صوت مصري. دوس «عيّنة» تسمع، ودوس على الصوت نفسه تختاره.';
+    }
+    S.voices = list;
+    localStorage.setItem(LS.voices, JSON.stringify(list));
+    if (!S.voice || !list.some(v => v.id === S.voice)) {
+      const pick = list.find(v => /narrator|storytell|warm|مدرس|معلم/i.test((v.name || '') + ' ' + (v.desc || ''))) || list[0];
+      S.voice = pick.id; S.voiceName = pick.name || pick.id; saveSettings();
+    }
+    renderVoices();
+  } catch (e) {
+    st.textContent = friendly(e);
+  }
+}
+
+/* ---------------- wiring ---------------- */
+function wireHome() {
+  $('#btn-pick').onclick = () => $('#file').click();
+  $('#file').onchange = e => { const f = e.target.files && e.target.files[0]; if (f) handleFile(f); e.target.value = ''; };
+  const drop = $('#drop');
+  ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('hot'); }));
+  ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('hot'); }));
+  drop.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) handleFile(f); });
+  $('#btn-demo').onclick = openDemo;
+  $('#btn-paste').onclick = () => {
+    let box = $('#pastebox');
+    if (box) { box.remove(); return; }
+    box = document.createElement('div');
+    box.id = 'pastebox';
+    box.className = 'block';
+    box.style.marginTop = '12px';
+    box.innerHTML = `<h4>الصق النص</h4>
+      <textarea id="paste-text" rows="6" placeholder="الصق نص الدرس أو الفصل هنا…" style="width:100%;border:1px solid var(--line2);border-radius:12px;padding:12px;font-size:15px;background:var(--card)"></textarea>
+      <button class="btn wide" id="btn-paste-go" style="margin:12px 0 14px">اشرح النص ده</button>`;
+    $('#drop').insertAdjacentElement('afterend', box);
+    $('#btn-paste-go').onclick = handlePaste;
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+  $('#btn-keybanner').onclick = () => { renderSetup(); go('setup'); };
+}
+function wireSetup() {
+  $('#btn-save-key').onclick = () => {
+    const v = $('#in-key').value.trim();
+    if (v.includes('•')) { toast('المفتاح محفوظ بالفعل'); return; }
+    if (!v) { S.key = ''; localStorage.removeItem(LS.key); saveSettings(); renderSetup(); toast('اتشال'); return; }
+    if (!/^AIza[0-9A-Za-z_\-]{20,}$/.test(v)) { toast('المفتاح ده شكله مش مظبوط — لازم يبدأ بـ AIza'); return; }
+    S.key = v; saveSettings(); renderSetup(); toast('المفتاح اتحفظ على جهازك');
+    renderHome();
+  };
+  $('#btn-test-key').onclick = async () => {
+    const v = $('#in-key').value.trim();
+    if (v && !v.includes('•')) { S.key = v; saveSettings(); }
+    if (!S.key) { toast('مفيش مفتاح'); return; }
+    const st = $('#key-status'); st.textContent = 'بجرّب…';
+    try {
+      const r = await callText('انت مساعد.', 'اكتب كلمة "تمام" بس. رجّع JSON: {"ok":"تمام"}', { maxTokens: 200 });
+      parseJSON(r);
+      st.textContent = 'المفتاح شغال ✓';
+      toast('المفتاح شغال');
+      renderHome();
+    } catch (e) { st.textContent = friendly(e); }
+  };
+  $('#in-model').onchange = e => { S.model = e.target.value; saveSettings(); toast('الموديل اتغير'); };
+  $$('#seg-dialect button').forEach(b => b.onclick = () => { S.dialect = b.dataset.v; saveSettings(); renderSetup(); });
+  $$('#seg-depth button').forEach(b => b.onclick = () => { S.depth = b.dataset.v; saveSettings(); renderSetup(); });
+  $('#btn-load-voices').onclick = loadVoices;
+  $('#btn-sample').onclick = async () => {
+    if (!S.key) { toast('حط المفتاح الأول'); return; }
+    const id = S.voice || 'Kore';
+    toast('بجهز عيّنة…', 6000);
+    try {
+      const bytes = await speakText('أهلاً بيك. أنا المستر، وهشرحلك كتابك خطوة خطوة.', id);
+      playBlob(new Blob([bytes], { type: 'audio/wav' }), 'عيّنة صوت · ' + (S.voiceName || id));
+    } catch (e) { toast(friendly(e), 5000); }
+  };
+  $('#btn-wipe').onclick = async () => {
+    if (!confirm('هتمسح كل الكتب والدروس والصوت من الجهاز. متأكد؟')) return;
+    const keys = await DB.keys();
+    for (const k of keys) await DB.del(k);
+    S.book = null; renderHome(); toast('اتمسح');
+  };
+}
+
+/* ---------------- boot ---------------- */
+async function boot() {
+  loadSettings();
+  if (!S.voices.length) S.voices = PREBUILT;
+  wireHome(); wireSetup(); wirePlayer();
+  $('#btn-setup').onclick = () => { renderSetup(); go('setup'); };
+  $('#btn-back').onclick = back;
+  $('#btn-listen').onclick = () => listen(S.idx);
+  $('#btn-continue').onclick = () => openLesson(S.book.lastIdx || 0);
+  $('#btn-map').onclick = async () => {
+    if (!S.book) return;
+    if (S.book.map) { renderMap(); $('#mapbox').scrollIntoView({ behavior: 'smooth' }); return; }
+    const btn = $('#btn-map'); btn.disabled = true; btn.textContent = 'بجهز…';
+    try {
+      S.book.map = await buildMap(S.book);
+      persist(); renderMap();
+      $('#mapbox').scrollIntoView({ behavior: 'smooth' });
+    } catch (e) { toast(friendly(e), 4000); }
+    btn.disabled = false; btn.textContent = 'خريطة الكتاب';
+  };
+  await renderHome();
+  go('home', false);
+  if (!S.key) {
+    setTimeout(() => {
+      if (!localStorage.getItem('mr_seen_key')) {
+        localStorage.setItem('mr_seen_key', '1');
+        toast('جرّب الدرس النموذجي الأول، وبعدين حط مفتاحك المجاني عشان ترفع كتبك', 6000);
+      }
+    }, 1200);
+  }
+}
+document.addEventListener('DOMContentLoaded', boot);
+</script>
+</body>
+</html>
