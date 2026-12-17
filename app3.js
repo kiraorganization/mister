@@ -233,10 +233,13 @@
   const st = document.createElement('style');
   st.textContent = [
     '#pl-cap{display:none!important}',
-    '#view-play .pl-frame{max-height:19vh;overflow:hidden;margin-top:8px}',
-    '#view-play .pl-frame img{max-height:19vh;width:auto;max-width:100%;margin:0 auto;display:block}',
-    '#view-play #pl-canvas{width:auto;max-width:100%;max-height:calc(100vh - 300px);margin:8px auto 0;display:block}',
-    '#view-play .pl-ctl{position:sticky;bottom:6px;z-index:40;margin-top:8px;background:rgba(255,255,255,.96);box-shadow:0 6px 20px -10px rgba(0,0,0,.35)}'
+    '#view-play .pl-frame{max-height:56vh;overflow:hidden;margin-top:6px;border-radius:14px}',
+    '#view-play .pl-frame img{max-height:56vh;width:auto;max-width:100%;margin:0 auto;display:block}',
+    '#view-play #pl-canvas{width:auto;max-width:100%;max-height:24vh;margin:6px auto 0;display:block}',
+    '#view-play{padding-bottom:96px!important}',
+    '#view-play .pl-ctl{position:fixed!important;left:0!important;right:0!important;bottom:0!important;z-index:80!important;margin:0!important;padding:10px 12px!important;background:rgba(255,255,255,.98)!important;border-top:1px solid #e6dccc!important;box-shadow:0 -6px 20px -12px rgba(0,0,0,.4)!important;border-radius:0!important}',
+    '#view-play .pl-sel{margin-top:6px}',
+    '#view-play .pl-ask{margin-top:4px}'
   ].join('\n');
   document.head.appendChild(st);
 })();
@@ -401,6 +404,30 @@
       c.font = '700 ' + size + 'px "Noto Naskh Arabic", Cairo, sans-serif';
       const txt = String(o.text || '');
       c.fillText(txt.slice(0, Math.max(1, Math.ceil(txt.length * p))), (o.x || 0.9) * this.W, (o.y || 0.16) * this.H);
+      c.restore();
+      return;
+    }
+    if (o && o.k === 'circle') {
+      /* دائرة مقفولة: بنرسمها بنفسنا عشان المسار يتقفل ومايفضلش فتحة فوق */
+      const c = this.ctx; if (!c) return;
+      const W = this.W, H = this.H;
+      const R = (Number(o.r) || 0.1) * W;
+      const cx = (Number(o.x) || 0) * W, cy = (Number(o.y) || 0) * H;
+      const sweep = Math.max(0.03, p) * Math.PI * 2;
+      c.save();
+      c.lineWidth = 4; c.strokeStyle = this.pen(); c.fillStyle = this.pen();
+      c.globalAlpha = Math.min(1, p * 1.4);
+      c.beginPath();
+      c.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + sweep);
+      if (p >= 1) c.closePath();
+      c.stroke();
+      c.globalAlpha = 1;
+      if (o.text && p > 0.5) {
+        const size = Math.max(15, Math.min(28, (R * 1.6) / Math.max(3, String(o.text).length) * 1.8));
+        c.font = '700 ' + Math.round(size) + 'px "Noto Naskh Arabic", Cairo, sans-serif';
+        c.textAlign = 'center'; c.direction = 'rtl'; c.textBaseline = 'middle';
+        c.fillText(String(o.text).slice(0, Math.ceil(String(o.text).length * p)), cx, cy);
+      }
       c.restore();
       return;
     }
