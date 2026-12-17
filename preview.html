@@ -1186,7 +1186,7 @@ const LESSON_SCHEMA = {
     title: { type: 'string' },
     hook: { type: 'string' },
     narration: { type: 'string' },
-    sections: { type: 'array', items: { type: 'object', properties: { head: { type: 'string' }, body: { type: 'string' } }, required: ['head', 'body'] } },
+    sections: { type: 'array', items: { type: 'object', properties: { page: { type: 'integer' }, head: { type: 'string' }, body: { type: 'string' }, board: { type: 'array', items: { type: 'object', properties: { say: { type: 'string' }, ops: { type: 'array', items: { type: 'object', properties: { k: { type: 'string' }, text: { type: 'string' }, x: { type: 'number' }, y: { type: 'number' }, x1: { type: 'number' }, y1: { type: 'number' }, x2: { type: 'number' }, y2: { type: 'number' }, w: { type: 'number' }, h: { type: 'number' }, r: { type: 'number' }, points: { type: 'array', items: { type: 'array', items: { type: 'number' } } } }, required: ['k'] } } }, required: ['say', 'ops'] } } }, required: ['head', 'body'] } },
     terms: { type: 'array', items: { type: 'object', properties: { t: { type: 'string' }, d: { type: 'string' } }, required: ['t', 'd'] } },
     example: { type: 'string' },
     exam: { type: 'array', items: { type: 'string' } },
@@ -1202,7 +1202,7 @@ const SCHEMA = `رجّع JSON بالمفاتيح دي بالظبط ومفيش أ
  "title": "عنوان الدرس بكلامك، ٦ كلمات أو أقل",
  "hook": "سؤال أو موقف بيشد الطالب، سطرين",
  "narration": "نص كلام المستر اللي هيتقرا بصوته",
- "sections": [{"head": "عنوان قصير", "body": "شرح من ٢ لـ ٤ جمل"}],
+ "sections": [{"page": 1, "head": "عنوان الصفحة بكلامك", "body": "شرح مطوّل للصفحة دي", "board": [{"say": "جملة بتتقال وانت بترسم", "ops": [{"k": "title", "text": "عنوان", "x": 0.9, "y": 0.14}, {"k": "box", "x": 0.55, "y": 0.3, "w": 0.35, "h": 0.12, "text": "اسم العنصر"}, {"k": "arrow", "x1": 0.5, "y1": 0.36, "x2": 0.35, "y2": 0.36}]}]}],
  "terms": [{"t": "المصطلح", "d": "معناه بكلام بسيط"}],
  "example": "مثال واحد من الحياة اليومية",
  "exam": ["نصيحة للامتحان", "نصيحة تانية"],
@@ -1211,7 +1211,11 @@ const SCHEMA = `رجّع JSON بالمفاتيح دي بالظبط ومفيش أ
  "board": [{"say": "جملة قصيرة بتتقال وانت بترسم", "ops": [{"k": "title", "text": "عنوان الدرس", "x": 0.9, "y": 0.15}, {"k": "arrow", "x1": 0.2, "y1": 0.4, "x2": 0.6, "y2": 0.6}], "ask": {"q": "سؤال تسأله للطالب وتستنى إجابته", "a": "الإجابة اللي توضحله بعد ما يحاول"}, "mark": {"page": 1, "x": 0.1, "y": 0.2, "w": 0.8, "h": 0.12}}],
  "note": "أي حاجة ناقصة أو غامضة في النص، أو نص فاضي"
 }
-اعمل من ٤ لـ ٧ عناصر في sections (شرح حقيقي مش تلخيص)، وأربع أسئلة بالظبط في quiz.
+"sections": واحدة لكل صفحة من صفحات الدرس، بالترتيب، وكل واحدة فيها "page" رقم الصفحة الحقيقية في الكتاب.
+كل section دي شرح للصفحة نفسها: اقرا اللي مكتوب فيها بالظبط، واشرحه هو، بكلماته ومصطلحاته وأمثلته. اقتبس جملة أو مصطلح من الصفحة بين علامتي تنصيص لو يساعد، وفسّره. ممنوع تلخيص الموضوع من برة الكتاب، وممنوع تقفز صفحة.
+طول الشرح يتبع الكتاب: كل صفحة ليها من ٤ لـ ٨ جمل شرح مفصّل، ولو الصفحة فيها فقرة طويلة أو رسم أو خريطة، فسّرها كلها.
+"board" جوه كل section: رسمة للفكرة اللي في الصفحة دي (٢ لـ ٤ خطوات). استخدم أشكال مكتوب جواها ({"k":"box","text":"..."} أو {"k":"circle","text":"..."})، وأسهم للسبب والنتيجة، وخط زمني لو الصفحة فيها تواريخ. ممنوع مستطيل أو دايرة من غير "text"، وممنوع خطوة من غير رسم جديد.
+وأربع أسئلة بالظبط في quiz، وأسئلة على نفس الصفحات دي.
 "board": دي السبورة اللي بترسم عليها وانت بتشرح. الرسمة لازم تكون رسمة للمعنى اللي في الدرس، مش مستطيل فاضي.
 اختار الشكل اللي يوصّل الفكرة: خط زمني (تواريخ بالترتيب)، أو سهم من سبب لنتيجة، أو مقارنة عمودين، أو خريطة مبسطة، أو هرم/مدرج.
 اعمل من ٥ لـ ٨ خطوات بالترتيب، كل خطوة فيها "say" (جملة قصيرة بتقولها وانت بترسم) و"ops" (اللي بترسمه في الخطوة دي). كل خطوة لازم ترسم حاجة جديدة باينة: شكل جديد، أو كلمة جديدة جوه شكل، أو سهم جديد بين حاجتين.
@@ -1333,7 +1337,7 @@ async function explainLesson(book, idx, stage, onDelta) {
 اقرا اللي في الصفحات دي بالعربي واشرحه للطالب زي ما المستر بيشرح. لو فيها عنوان أو تمرين أو سؤال، خده في حسبانك.${compNote}
 
 ${SCHEMA}`;
-    const raw = await streamModel(teacherSystem(), user, imgs.concat(comp.imgs), { maxTokens: 4096, timeout: 90000 }, onDelta);
+    const raw = await streamModel(teacherSystem(), user, imgs.concat(comp.imgs), { maxTokens: 8192, timeout: 150000 }, onDelta);
     const data = sanitizeLesson(parseJSON(raw));
     data._at = Date.now();
     return data;
@@ -1345,7 +1349,7 @@ ${String(lesson.text || '').slice(0, 9000)}
 """${compNote}
 
 ${SCHEMA}`;
-  const raw = await streamModel(teacherSystem(), user, comp.imgs, { maxTokens: 4096, timeout: 90000 }, onDelta);
+  const raw = await streamModel(teacherSystem(), user, comp.imgs, { maxTokens: 8192, timeout: 150000 }, onDelta);
   const data = sanitizeLesson(parseJSON(raw));
   data._at = Date.now();
   return data;
@@ -1591,7 +1595,14 @@ function lessonHTML(d, i) {
   const l = S.book.lessons[i], pr = progOf(l);
   const quiz = (d.quiz || []).slice(0, 4);
   const exs = d.exercises || [];
-  const secs = (d.sections || []).map(x => `<h5>${esc(x.head)}</h5><p>${esc(x.body)}</p>`).join('');
+  const secs = (d.sections || []).map((x, si) => `
+    <div class="sec" style="margin:0 0 18px">
+      <h5 style="margin-bottom:4px">${esc(x.head)}${x.page ? `<span class="pchip">صفحة ${esc(String(x.page))}</span>` : ''}</h5>
+      <p>${esc(x.body)}</p>
+      ${(x.board && x.board.length) ? `<canvas class="secwb" data-sec="${si}" style="width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:12px;background:#fff;margin-top:8px"></canvas>
+      <div class="secsay" id="secsay-${si}" style="font-size:13.5px;color:var(--muted);margin-top:6px;min-height:1.4em"></div>
+      <button class="btn sm ghost" data-play="${si}" style="margin-top:6px">ارسم الفكرة دي</button>` : ''}
+    </div>`).join('');
   const terms = (d.terms || []).map(t => `<div class="term"><b>${esc(t.t)}</b><p>${esc(t.d)}</p></div>`).join('');
   const exam = (d.exam || []).map(x => `<li>${esc(x)}</li>`).join('');
   const quizHTML = quiz.map((q, qi) => `
@@ -1618,7 +1629,7 @@ function lessonHTML(d, i) {
     ${l.pages ? `<div class="block"><h4>صفحات الدرس من الكتاب</h4>
       <button class="btn sm ghost" id="btn-read-lesson" style="margin:0 0 10px">اقرا الصفحات دي في القارئ</button>
       <div id="bookpages" class="read"><p style="color:var(--muted);font-size:13px">بجيب صور الصفحات…</p></div></div>` : ''}
-    ${(d.board && d.board.length) ? `<div class="block"><h4>السبورة</h4>
+    ${(d.board && d.board.length && !(d.sections || []).some(x => x.board && x.board.length)) ? `<div class="block"><h4>السبورة</h4>
       <canvas id="wb" style="width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:12px;background:#fff"></canvas>
       <div id="wb-say" class="read" style="margin-top:10px;min-height:2.4em;font-size:16px"></div>
       <div id="wb-ask" class="note warn hidden" style="display:none"></div>
@@ -1677,6 +1688,7 @@ function wireLesson(i) {
       } catch (e) { const b3 = $('#bookpages'); if (b3) b3.innerHTML = '<p style="font-size:13px;color:var(--muted)">' + esc(friendly(e)) + '</p>'; }
     })();
   }
+  if (window.mountSecBoards) { try { mountSecBoards(d); } catch (e) { console.warn('secboards', e); } }
   if ($('#btn-read-lesson') && l.pages) {
     $('#btn-read-lesson').onclick = () => { try { readerOpen(S.book, l.pages[0]); } catch (e) { toast('القارئ مش جاهز'); } };
   }
@@ -3085,7 +3097,11 @@ async function readerOpen(book, startPage) {
 function applyZoom() {
   $$('#rd-pages .rd-pg').forEach(el => {
     const img = el.querySelector('img');
-    if (img) img.style.width = Math.round(RD.zoom * 100) + '%';
+    if (!img) return;
+    const base = el.clientWidth || 800;
+    img.style.width = Math.round(base * RD.zoom) + 'px';
+    img.style.maxWidth = 'none';
+    el.style.overflowX = 'auto';
   });
 }
 
@@ -3140,13 +3156,12 @@ function jumpTo(n) {
 }
 
 function currentPage() {
-  const sc = $('#rd-scroll');
-  if (!sc) return 1;
-  const mid = sc.getBoundingClientRect().top + 80;
-  let best = 1;
+  const H = window.innerHeight;
+  let best = 1, bestArea = -1;
   $$('#rd-pages .rd-pg').forEach(el => {
     const r = el.getBoundingClientRect();
-    if (r.top <= mid) best = Number(el.dataset.pg) || best;
+    const vis = Math.min(r.bottom, H) - Math.max(r.top, 0);
+    if (vis > bestArea) { bestArea = vis; best = Number(el.dataset.pg) || best; }
   });
   return best;
 }
@@ -3199,6 +3214,58 @@ document.addEventListener('scroll', ev => {
   };
   } catch (e) { console.warn('part6 init', e); }
 })();
+
+/* ---------------- per-section boards ---------------- */
+function SecDrawer(cv, steps, cap) {
+  this.cv = cv; this.steps = steps || []; this.cap = cap;
+  cv.width = 900; cv.height = 560;
+  this.ctx = cv.getContext('2d'); this.W = 900; this.H = 560;
+  this.pen = () => S.pen || '#1B1815';
+  this.clearAll();
+}
+SecDrawer.prototype.clearAll = function () {
+  const c = this.ctx; c.save(); c.setTransform(1, 0, 0, 1, 0, 0);
+  c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, this.W, this.H); c.restore();
+};
+SecDrawer.prototype.play = async function () {
+  this.clearAll();
+  for (const st of this.steps) {
+    if (this.cap) this.cap.textContent = st.say || '';
+    for (const o of (st.ops || [])) await this.drawOp(o);
+    await new Promise(r => setTimeout(r, 220));
+  }
+};
+SecDrawer.prototype.drawOp = function (o) {
+  return new Promise(res => {
+    const slow = (o.k === 'title' || o.k === 'write' || o.text);
+    const dur = slow ? 620 : 340;
+    const t0 = performance.now();
+    const frame = () => {
+      const p = Math.min(1, (performance.now() - t0) / dur);
+      try { WB.op.call(this, o, p); } catch (e) { }
+      if (p < 1) requestAnimationFrame(frame); else res();
+    };
+    requestAnimationFrame(frame);
+  });
+};
+function mountSecBoards(d) {
+  const secs = (d && d.sections) || [];
+  $$('canvas.secwb').forEach(cv => {
+    const si = Number(cv.dataset.sec);
+    const sec = secs[si];
+    if (!sec || !sec.board || !sec.board.length) return;
+    const drawer = new SecDrawer(cv, sec.board, $('#secsay-' + si));
+    const btn = document.querySelector('[data-play="' + si + '"]');
+    if (btn) btn.onclick = () => drawer.play();
+    drawer.play();
+  });
+}
+
+(function secStyles(){ const s=document.createElement('style'); s.textContent=`
+.pchip{display:inline-block;font-size:11px;font-weight:400;color:#0b6b4f;background:#e8f3ee;border-radius:999px;padding:2px 8px;margin-inline-start:8px;vertical-align:middle}
+.sec h5{font-size:15.5px}
+.sec p{font-size:15.5px;line-height:1.95}
+`; document.head.appendChild(s); })();
 </script>
 </body>
 </html>
