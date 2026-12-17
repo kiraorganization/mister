@@ -55,7 +55,7 @@ function plShell() {
     .pl-frame{margin:10px 0 0;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#fff;position:relative;max-height:24vh}
     .pl-frame img{max-height:24vh;width:auto;max-width:100%;margin:0 auto;display:block}
     .pl-frame .pg-mark{position:absolute;border:2px solid #e2a300;background:rgba(255,211,77,.28);border-radius:6px;pointer-events:none}
-    #pl-canvas{width:100%;height:auto;display:block;margin:10px 0 0;border:1px solid var(--line);border-radius:14px;background:#fff;cursor:pointer}
+    #pl-canvas{width:100%;height:auto;max-height:calc(100vh - 300px);display:block;margin:10px auto 0;border:1px solid var(--line);border-radius:14px;background:#fff;cursor:pointer}
     .pl-cap{font-size:14.5px;line-height:1.8;color:#241f1a;margin-top:8px;min-height:2.6em;text-align:center}
     .pl-ctl{display:flex;gap:10px;align-items:center;margin-top:10px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 12px}
     .pl-big{width:46px;height:46px;border-radius:50%;background:var(--green);color:#fff;font-size:19px;display:grid;place-items:center;flex:0 0 auto}
