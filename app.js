@@ -3116,8 +3116,15 @@ function pagedShell() {
         <div id="pg-cap" style="font-size:13.5px;color:#4a443d;margin-top:8px;min-height:1.4em"></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
           <button class="btn sm" id="pg-play">شغّل</button>
+          <button class="btn sm ghost" id="pg-pause">وقّف</button>
           <div id="pg-chips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
         </div>
+        <div id="pg-sel" style="font-size:12px;color:#0b6b4f;margin-top:8px;min-height:1.2em"></div>
+        <div style="display:flex;gap:6px;margin-top:6px">
+          <input id="pg-ask" placeholder="اسأل عن الخطوة دي…" style="flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:14px">
+          <button class="btn sm" id="pg-ask-btn">اسأل</button>
+        </div>
+        <div id="pg-ans" style="font-size:14px;line-height:1.8;margin-top:8px;color:#241f1a"></div>
       </div>`;
     document.body.appendChild(v);
     const st = document.createElement('style');
@@ -3165,6 +3172,8 @@ async function openPaged(idx) {
   $('#pg-board').onclick = () => pagedBoard(true);
   $('#pg-bp-close').onclick = () => pagedBoard(false);
   $('#pg-play').onclick = () => { if (SP.playing) pauseSection(); else playPaged(); };
+  const pb2 = $('#pg-pause');
+  if (pb2) pb2.onclick = () => { pauseSection(); toast('وقفنا هنا، والخطوة محفوظة'); };
   await renderPaged();
 }
 
@@ -3241,6 +3250,28 @@ function pagedBoard(open) {
       b.onclick = () => playPaged(k);
       chips.appendChild(b);
     });
+    const cv2 = $('#pg-canvas');
+    cv2.onclick = ev => {
+      const r = cv2.getBoundingClientRect();
+      const x = (ev.clientX - r.left) / r.width, y = (ev.clientY - r.top) / r.height;
+      let best = null, bd = 9;
+      (sec.board || []).forEach((s, k) => {
+        (s.ops || []).forEach(o => {
+          const ax = (o.k === 'arrow' || o.k === 'line') ? (Number(o.x1) + Number(o.x2)) / 2 : (o.k === 'box' ? Number(o.x) + Number(o.w) / 2 : Number(o.x));
+          const ay = (o.k === 'arrow' || o.k === 'line') ? (Number(o.y1) + Number(o.y2)) / 2 : (o.k === 'box' ? Number(o.y) + Number(o.h) / 2 : Number(o.y));
+          if (!isFinite(ax) || !isFinite(ay)) return;
+          const d = Math.hypot(ax - x, ay - y);
+          if (d < bd) { bd = d; best = { k, o }; }
+        });
+      });
+      PG.sel = best;
+      const lbl = $('#pg-sel');
+      if (lbl) lbl.textContent = best ? ('المحدد: ' + (best.o.text || best.o.k) + ' · خطوة ' + (best.k + 1)) : '';
+    };
+    const askBtn = $('#pg-ask-btn');
+    if (askBtn) askBtn.onclick = () => askBoard();
+    const inp = $('#pg-ask');
+    if (inp) inp.onkeydown = ev => { if (ev.key === 'Enter') askBoard(); };
   }
 }
 
@@ -3297,3 +3328,41 @@ async function playPaged(k) {
     };
   } catch (e) { console.warn('paged hook', e); }
 })();
+
+async function askBoard() {
+  const inp = $('#pg-ask');
+  const q = (inp && inp.value || '').trim();
+  if (!q) { toast('اكتب سؤالك الأول'); return; }
+  const sec = pagedSections()[PG.si];
+  const sel = PG.sel;
+  const steps = (sec.board || []);
+  let stepIdx = sel ? sel.k : 0;
+  if (!sel && SP.bounds.length) {
+    for (let i = 0; i < SP.bounds.length; i++) { if (SP.cur >= SP.bounds[i].from && SP.cur < SP.bounds[i].to) { stepIdx = i; break; } }
+  }
+  const step = steps[stepIdx] || {};
+  const ans = $('#pg-ans');
+  if (ans) ans.textContent = 'بفكر…';
+  const sys = 'انت المستر. الطالب واقف على خطوة في السبورة وبيسأل عنها. جاوب في ٢ لـ ٤ جمل بالعامية المصرية، عن الخطوة دي بالظبط، واربطها بصفحة الكتاب. متتكلمش عن حاجة تانية.';
+  const user = 'صفحة ' + sec.page + ' من «' + S.book.title + '»\nالشرح: ' + String(sec.body || '').slice(0, 1200) +
+    '\nالخطوة ' + (stepIdx + 1) + ': ' + (step.say || '') +
+    '\nاللي مرسوم فيها: ' + (step.ops || []).map(o => o.text || o.k).join(' · ') +
+    (sel && sel.o && sel.o.text ? '\nالطالب بيشاور على: ' + sel.o.text : '') +
+    '\nسؤال الطالب: ' + q;
+  try {
+    const raw = await callText(sys, user, { maxTokens: 700 });
+    let t = String(raw || '').trim();
+    try { const j = JSON.parse(t); t = j.answer || j.response || t; } catch (e) { }
+    t = cleanAnswer(t);
+    if (ans) ans.textContent = t;
+    if (S.key) {
+      try {
+        const bytes = await speakText(t, S.voice || 'Kore');
+        const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/wav' }));
+        new Audio(url).play().catch(() => { });
+      } catch (e) { }
+    }
+  } catch (e) {
+    if (ans) ans.textContent = friendly(e);
+  }
+}
